@@ -14,15 +14,23 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
   process.env.DATABASE_URL = databaseUrl.href;
   process.env.JWT_SECRET = randomUUID() + randomUUID();
 
-  const { migrate, pool } = await import('../src/db.js');
+  const { pool } = await import('../src/db.js');
+  const { migrateDatabase } = await import('../src/db/migrate.js');
   const { app } = await import('../src/app.js');
   t.after(async () => {
     await pool.end();
     await fixture.query(`DROP SCHEMA ${schema} CASCADE`);
     await fixture.end();
   });
-  await migrate();
-  await migrate();
+  await migrateDatabase(pool, schema);
+  await migrateDatabase(pool, schema);
+  const { rows: securedTables } = await pool.query(
+    `SELECT relname FROM pg_class WHERE relnamespace = current_schema()::regnamespace
+      AND relrowsecurity ORDER BY relname`
+  );
+  assert.deepEqual(securedTables.map(row => row.relname), ['business_metrics', 'businesses', 'favorites', 'reports', 'reviews', 'users']);
+  const { rows: [journal] } = await pool.query('SELECT COUNT(*)::int AS count FROM __drizzle_migrations');
+  assert.equal(journal.count, 1);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => { server.close(); });
@@ -41,6 +49,7 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
   const register = (name, phone) => api('/auth/register', 201, { method: 'POST', body: { name, phone, password } });
   await api('/health', 200);
   const owner = await register('Owner', '081234000001');
+  await api('/auth/register', 409, { method: 'POST', body: { name: 'Duplikat', phone: '081234000001', password } });
   const buyer = await register('Buyer', '081234000002');
   const operator = await register('Operator', '081234000003');
   await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [operator.user.id]);
@@ -98,6 +107,7 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
   const [own] = await api('/businesses/mine', 200, { token: owner.token });
   assert.deepEqual(own.metrics, { views: 1, search: 1, contacts: 1 });
   assert.equal(own.promo, 'Diskon akhir pekan');
+  assert.deepEqual(own.photos, { front: business.photos.front, interior: business.photos.interior, products: [] });
   assert.equal(own.is_open, false);
   await pool.query('UPDATE businesses SET promo_until = NOW() - INTERVAL \'1 day\' WHERE id = $1', [created.id]);
   assert.equal((await api(path, 200)).promo, null);

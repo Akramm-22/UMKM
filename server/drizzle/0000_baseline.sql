@@ -1,3 +1,4 @@
+-- Baseline kompatibel dengan database kosong dan instalasi PesanLokal sebelum Drizzle.
 -- role disimpan di users; 'guest' tidak perlu akun
 DO $$ BEGIN
   CREATE TYPE user_role AS ENUM ('user', 'admin');
@@ -127,3 +128,22 @@ CREATE TABLE IF NOT EXISTS business_metrics (
 
 CREATE INDEX IF NOT EXISTS idx_businesses_owner ON businesses (owner_id);
 CREATE INDEX IF NOT EXISTS idx_reports_business_status ON reports (business_id, status);
+--> statement-breakpoint
+-- Seluruh akses aplikasi melalui Express. Jangan izinkan role Data API memakai tabel ini.
+DO $$
+DECLARE
+  target_schema text := current_schema();
+  table_name text;
+  role_name text;
+BEGIN
+  FOREACH table_name IN ARRAY ARRAY['users', 'businesses', 'reviews', 'favorites', 'reports', 'business_metrics']
+  LOOP
+    EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', target_schema, table_name);
+    EXECUTE format('REVOKE ALL ON TABLE %I.%I FROM PUBLIC', target_schema, table_name);
+    FOR role_name IN
+      SELECT rolname FROM pg_roles WHERE rolname IN ('anon', 'authenticated', 'service_role')
+    LOOP
+      EXECUTE format('REVOKE ALL ON TABLE %I.%I FROM %I', target_schema, table_name, role_name);
+    END LOOP;
+  END LOOP;
+END $$;

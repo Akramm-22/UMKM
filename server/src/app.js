@@ -30,6 +30,6 @@ app.use((err, _req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Data JSON tidak valid' });
   if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Ukuran data melebihi batas' });
-  console.error('API request failed:', err.code || err.name);
+  console.error('API request failed:', err.cause?.code ?? err.code ?? err.name);
   res.status(500).json({ message: 'Terjadi kesalahan server' });
 });

@@ -1,17 +1,16 @@
+import { jwtSecret } from './config.js';
+import { pool } from './db.js';
 import { app } from './app.js';
-import { migrate, pool } from './db.js';
 
-if (!process.env.DATABASE_URL || (process.env.JWT_SECRET?.length ?? 0) < 32) {
-  console.error('Atur DATABASE_URL dan JWT_SECRET dengan minimal 32 karakter.');
+try {
+  jwtSecret();
+  await pool.query('SELECT id FROM users LIMIT 0');
+  const port = Number(process.env.PORT ?? 5000);
+  app.listen(port, () => console.log(`PesanLokal API siap di port ${port}`));
+} catch (error) {
+  console.error('PesanLokal API gagal dimulai:', error.code === '42P01'
+    ? 'Skema belum tersedia. Jalankan npm run db:push.'
+    : error.code ?? error.message);
   process.exitCode = 1;
-} else {
-  try {
-    await migrate();
-    const port = Number(process.env.PORT ?? 5000);
-    app.listen(port, () => console.log(`PesanLokal API siap di port ${port}`));
-  } catch (error) {
-    console.error('Database gagal disiapkan:', error.message);
-    process.exitCode = 1;
-    await pool.end();
-  }
+  await pool.end();
 }

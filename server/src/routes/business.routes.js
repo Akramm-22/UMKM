@@ -1,10 +1,12 @@
 import { Router } from 'express';
-import { query, transaction } from '../db.js';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { db, query } from '../db.js';
+import { businesses, users } from '../db/schema.js';
 import rateLimit from 'express-rate-limit';
 import { validateId } from '../middlewares/id.middleware.js';
 import { recordBusinessMetrics } from '../businessMetrics.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
-import { parseBusiness, WRITABLE, toParams, PUBLIC_COLUMNS } from '../validators/business.js';
+import { parseBusiness, PUBLIC_COLUMNS } from '../validators/business.js';
 import { parseQuery, searchBusinesses, describe } from '../../../shared/smartSearch.mjs';
 
 const router = Router();
@@ -65,13 +67,12 @@ router.get('/search', publicLimiter, async (req, res) => {
 router.post('/', requireAuth, async (req, res) => {
   const { errors, values } = parseBusiness(req.body);
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
-  const business = await transaction(async client => {
-    const cols = ['owner_id', ...WRITABLE];
-    const { rows: [created] } = await client.query(
-      `INSERT INTO businesses (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id, status, created_at`,
-      [req.user.id, ...toParams(values)]
-    );
-    await client.query("UPDATE users SET account_type = 'pelaku' WHERE id = $1 AND account_type <> 'pelaku'", [req.user.id]);
+  const business = await db.transaction(async tx => {
+    const [created] = await tx.insert(businesses).values({ ...values, owner_id: req.user.id }).returning({
+      id: businesses.id, status: businesses.status, created_at: businesses.created_at,
+    });
+    await tx.update(users).set({ account_type: 'pelaku' })
+      .where(and(eq(users.id, req.user.id), ne(users.account_type, 'pelaku')));
     return created;
   });
   res.status(201).json(business);
@@ -81,15 +82,14 @@ router.post('/', requireAuth, async (req, res) => {
 router.put('/:id', requireAuth, async (req, res) => {
   const { errors, values } = parseBusiness(req.body);
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
-  const sets = WRITABLE.map((c, i) => `${c} = $${i + 1}`).join(', ');
-  const n = WRITABLE.length;
-  const { rows } = await query(
-    `UPDATE businesses SET ${sets}, status = 'pending', review_note = NULL, reviewed_at = NULL, reviewed_by = NULL, updated_at = NOW()
-     WHERE id = $${n + 1} AND owner_id = $${n + 2} AND status IN ('pending', 'rejected', 'approved') AND NOT suspended RETURNING id, status, updated_at`,
-    [...toParams(values), req.params.id, req.user.id]
-  );
-  if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan atau tidak bisa diubah' });
-  res.json(rows[0]);
+  const [business] = await db.update(businesses)
+    .set({ ...values, status: 'pending', review_note: null, reviewed_at: null, reviewed_by: null, updated_at: sql`NOW()` })
+    .where(and(
+      eq(businesses.id, Number(req.params.id)), eq(businesses.owner_id, req.user.id),
+      inArray(businesses.status, ['pending', 'rejected', 'approved']), eq(businesses.suspended, false),
+    )).returning({ id: businesses.id, status: businesses.status, updated_at: businesses.updated_at });
+  if (!business) return res.status(404).json({ message: 'Usaha tidak ditemukan atau tidak bisa diubah' });
+  res.json(business);
 });
 
 // info operasional harian (promo & status buka) — tidak perlu verifikasi ulang
@@ -120,8 +120,10 @@ router.patch('/:id/ops', requireAuth, async (req, res) => {
 });
 
 router.delete('/:id', requireAuth, async (req, res) => {
-  const { rowCount } = await query('DELETE FROM businesses WHERE id = $1 AND owner_id = $2', [req.params.id, req.user.id]);
-  if (!rowCount) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
+  const [deleted] = await db.delete(businesses)
+    .where(and(eq(businesses.id, Number(req.params.id)), eq(businesses.owner_id, req.user.id)))
+    .returning({ id: businesses.id });
+  if (!deleted) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
   res.status(204).end();
 });
 
