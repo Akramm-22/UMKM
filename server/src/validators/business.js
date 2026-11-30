@@ -21,14 +21,15 @@ const image = (v) => {
 };
 
 export function parseBusiness(body = {}) {
+  body = body && typeof body === 'object' ? body : {};
   const errors = [];
   const name = str(body.name, 80);
   const category = str(body.category, 20).toLowerCase();
   const subcategory = str(body.subcategory, 40);
   const description = str(body.description, 500);
   const phone = str(body.phone, 16).replace(/[\s-]/g, '');
-  const latitude = Number(body.latitude);
-  const longitude = Number(body.longitude);
+  const latitude = typeof body.latitude === 'number' ? body.latitude : NaN;
+  const longitude = typeof body.longitude === 'number' ? body.longitude : NaN;
 
   if (name.length < 3) errors.push('Nama usaha minimal 3 karakter');
   if (!CATEGORIES.includes(category)) errors.push('Kategori tidak valid');
@@ -60,7 +61,7 @@ export function parseBusiness(body = {}) {
     else price_range = { min, max };
   }
 
-  const services = Object.fromEntries(SERVICES.filter((k) => body.services && k in body.services).map((k) => [k, Boolean(body.services[k])]));
+  const services = Object.fromEntries(SERVICES.filter((k) => body.services && typeof body.services === 'object' && Object.hasOwn(body.services, k)).map((k) => [k, Boolean(body.services[k])]));
   const payments = Array.isArray(body.payments) ? [...new Set(body.payments.filter((p) => PAYMENTS.includes(p)))] : [];
   if (!payments.length) errors.push('Minimal satu metode pembayaran');
   const amenities = Array.isArray(body.amenities) ? [...new Set(body.amenities.filter((p) => AMENITIES.includes(p)))] : [];
@@ -69,7 +70,7 @@ export function parseBusiness(body = {}) {
     price: m?.price == null || m.price === '' ? null : Number(m.price),
     desc: str(m?.desc, 80) || undefined,
   }));
-  if (menu.some((m) => !m.name || (m.price != null && !(m.price >= 0)))) errors.push('Item menu tidak valid');
+  if (menu.some((m) => !m.name || (m.price != null && (!Number.isFinite(m.price) || m.price < 0)))) errors.push('Item menu tidak valid');
 
   const year = body.established_year ? Number(body.established_year) : null;
   if (year != null && !(Number.isInteger(year) && year >= 1900 && year <= new Date().getFullYear())) errors.push('Tahun berdiri tidak valid');
@@ -116,4 +117,4 @@ export const toParams = (v) => WRITABLE.map((k) => (JSON_COLS.has(k) && v[k] != 
 // kolom publik — owner_id_doc (KTP) sengaja tidak disertakan
 export const PUBLIC_COLUMNS = `id, owner_id, name, category, subcategory, description, established_year, photo_url, photos,
   phone, website, instagram, address, address_detail, latitude, longitude, open_hours, price_range, services,
-  payments, amenities, menu, promo, is_open, status, created_at, updated_at`;
+  payments, amenities, menu, CASE WHEN promo_until IS NULL OR promo_until > NOW() THEN promo END AS promo, is_open, status, created_at, updated_at`;

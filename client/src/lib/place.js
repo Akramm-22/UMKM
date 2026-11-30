@@ -37,8 +37,9 @@ export function weeklyHours(hours) {
 const fmt = (min) => `${String(Math.floor((min % 1440) / 60)).padStart(2, '0')}.${String(min % 60).padStart(2, '0')}`;
 
 export function openStatus(hours, fallbackOpen, now = new Date()) {
+  if (fallbackOpen != null) return { open: Boolean(fallbackOpen), label: fallbackOpen ? 'Buka' : 'Tutup', detail: '' };
   const week = weeklyHours(hours);
-  if (!week) return fallbackOpen == null ? null : { open: Boolean(fallbackOpen), label: fallbackOpen ? 'Buka' : 'Tutup', detail: '' };
+  if (!week) return null;
   const byKey = Object.fromEntries(week.map((d) => [d.key, d.text]));
   const today = DAY_KEYS[now.getDay()];
   const yesterday = DAY_KEYS[(now.getDay() + 6) % 7];

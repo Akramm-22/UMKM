@@ -20,6 +20,7 @@ import { DEMO_BUSINESSES } from '../lib/demoPlaces.js';
 import { geocodeArea } from '../lib/geocode.js';
 import { parseQuery, searchBusinesses, sortLabel } from '../../../shared/smartSearch.mjs';
 import { fetchRoutes, fmtDistance } from '../lib/routing.js';
+import { fetchFavorites, saveFavorite } from '../lib/businessApi.js';
 import { openStatus, distanceKm, getFavorites } from '../lib/place.js';
 
 const DEFAULT_CENTER = [-6.2, 106.816666]; // Jakarta — ganti sesuai wilayah pilot
@@ -153,7 +154,9 @@ export default function ExploreMap() {
   const [onlyOpen, setOnlyOpen] = useState(false);
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyFav, setOnlyFav] = useState(false);
-  const [favorites, setFavorites] = useState(() => (user ? getFavorites(user.id) : []));
+  const [favoritePlaces, setFavoritePlaces] = useState([]);
+  const [localFavorites, setLocalFavorites] = useState([]);
+  const favorites = demoMode ? localFavorites : favoritePlaces.map(place => place.id);
   const [search, setSearch] = useState(() => params.get('q') ?? '');
   const [fitTrigger, setFitTrigger] = useState(() => (params.get('q') ? 1 : 0));
   const [area, setArea] = useState(null);
@@ -215,41 +218,78 @@ export default function ExploreMap() {
 
   useEffect(() => { locate(false); }, [locate]);
 
-  useEffect(() => { setFavorites(user ? getFavorites(user.id) : []); }, [user]);
+  useEffect(() => {
+    setLocalFavorites(user ? getFavorites(user.id) : []);
+    setFavoritePlaces([]);
+    if (!user || user.demo) return;
+    const controller = new AbortController();
+    fetchFavorites(controller.signal).then(setFavoritePlaces).catch(() => {});
+    return () => controller.abort();
+  }, [user]);
 
   useEffect(() => {
-    axios
-      .get('/api/businesses', { params: { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1], radius: 5 } })
-      .then((res) => {
-        if (res.data.length > 0) {
-          setBusinesses(res.data.map(toPlace));
-          setDemoMode(false);
-        }
+    if (user?.demo) {
+      const hidden = suspendedLocalIds();
+      setBusinesses([...DEMO_BUSINESSES, ...approvedPlaces()].filter(b => !hidden.has(b.id)));
+      setDemoMode(true);
+      return;
+    }
+    const controller = new AbortController();
+    axios.get('/api/businesses', { params: { lat: userPos[0], lng: userPos[1], radius: 5 }, signal: controller.signal })
+      .then(({ data }) => {
+        setBusinesses(data.map(row => toPlace({ ...row, source: 'api' })));
+        setDemoMode(false);
       })
-      .catch(() => {});
-  }, []);
+      .catch(error => {
+        if (!axios.isCancel(error) && user) {
+          setBusinesses([]);
+          setDemoMode(false);
+          flash('Daftar usaha gagal dimuat.');
+        }
+      });
+    return () => controller.abort();
+  }, [user, userPos]);
 
-  // tautan bagikan /explore?usaha=ID langsung membuka detail tempat
+  const sharedId = params.get('usaha');
+  const demoLink = params.get('demo') === '1';
   useEffect(() => {
-    const id = params.get('usaha');
-    if (!id) return;
-    const biz = businesses.find((b) => String(b.id) === id);
-    if (biz) setSelected(biz);
-  }, [params, businesses]);
+    if (!sharedId || String(selected?.id) === sharedId && (selected.source !== 'api') === demoLink) return;
+    if (demoLink || user?.demo) {
+      const sample = [...DEMO_BUSINESSES, ...approvedPlaces()].find(b => String(b.id) === sharedId);
+      if (sample) setSelected(sample);
+      return;
+    }
+    if (!/^[1-9]\d*$/.test(sharedId)) return;
+    const localMatch = businesses.find(b => b.source === 'api' && String(b.id) === sharedId);
+    if (localMatch) {
+      setSelected(localMatch);
+      return;
+    }
+    const controller = new AbortController();
+    axios.get(`/api/businesses/${sharedId}`, { signal: controller.signal })
+      .then(({ data }) => setSelected(toPlace({ ...data, source: 'api' })))
+      .catch(error => { if (!axios.isCancel(error)) flash('Usaha tidak ditemukan atau belum tayang.'); });
+    return () => controller.abort();
+  }, [sharedId, demoLink, businesses, selected, user?.demo]);
+
+  const persistFavorite = async (biz, saved) => {
+    await saveFavorite(biz.id, saved);
+    setFavoritePlaces(current => saved ? [...current.filter(place => place.id !== biz.id), biz] : current.filter(place => place.id !== biz.id));
+  };
 
   const select = (biz, { directions = false } = {}) => {
     setDirIntent(directions);
     setSelected(biz);
     setPreview(null);
     setCollapsed(false);
-    if (biz) setParams((p) => { const n = new URLSearchParams(p); n.set('usaha', String(biz.id)); return n; }, { replace: true });
+    if (biz) setParams((p) => { const n = new URLSearchParams(p); n.set('usaha', String(biz.id)); if (biz.source === 'api') n.delete('demo'); else n.set('demo', '1'); return n; }, { replace: true });
   };
 
   const closeDetail = () => {
     setSelected(null);
     setDirIntent(false);
     setPanelView('place');
-    setParams((p) => { const n = new URLSearchParams(p); n.delete('usaha'); return n; }, { replace: true });
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('usaha'); n.delete('demo'); return n; }, { replace: true });
   };
 
   // HP: ketuk pin → kartu ringkas dulu (seperti Google Maps); desktop langsung panel detail
@@ -382,7 +422,7 @@ export default function ExploreMap() {
     const t = setTimeout(() => {
       axios
         .get('/api/businesses/search', { params: { q, lat: searchOrigin[0], lng: searchOrigin[1] }, signal: ctrl.signal })
-        .then((res) => setServerPool({ q, items: res.data.results.map(toPlace) }))
+        .then((res) => setServerPool({ q, items: res.data.results.map(row => toPlace({ ...row, source: 'api' })) }))
         .catch(() => {});
     }, 250);
     return () => { clearTimeout(t); ctrl.abort(); };
@@ -390,7 +430,7 @@ export default function ExploreMap() {
   }, [q, demoMode, searchOrigin[0], searchOrigin[1]]);
 
   const visible = useMemo(() => {
-    const pool = q && serverPool?.q === q ? serverPool.items : businesses;
+    const pool = q && serverPool?.q === q ? serverPool.items : onlyFav && !demoMode ? favoritePlaces : businesses;
     const base = pool.filter((b) => {
       if (filter !== 'semua' && b.category !== filter) return false;
       if (onlyOpen && !openStatus(b.open_hours, b.is_open)?.open) return false;
@@ -402,7 +442,7 @@ export default function ExploreMap() {
     return base
       .map((b) => ({ biz: b, dist: distanceKm(anchor, [b.latitude, b.longitude]) }))
       .sort((a, b) => a.dist - b.dist);
-  }, [businesses, serverPool, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor]);
+  }, [businesses, serverPool, q, parsed, filter, onlyOpen, onlyPromo, onlyFav, favorites, nearbyOf, anchor, demoMode, favoritePlaces]);
 
   const filtering = Boolean(q) || filter !== 'semua' || onlyOpen || onlyPromo || onlyFav || Boolean(nearbyOf);
   const resultPoints = useMemo(() => visible.slice(0, 20).map((v) => [v.biz.latitude, v.biz.longitude]), [visible]);
@@ -416,7 +456,7 @@ export default function ExploreMap() {
     if ((p.flags.near || sortLabel(p) === 'jarak terdekat') && !hasPreciseLocation && !area) locate(false);
     setFitTrigger((n) => n + 1);
     if (!isDesktop()) setMobileListOpen(true);
-    setParams((prev) => { const n = new URLSearchParams(prev); n.set('q', text); n.delete('usaha'); return n; }, { replace: true });
+    setParams((prev) => { const n = new URLSearchParams(prev); n.set('q', text); n.delete('usaha'); n.delete('demo'); return n; }, { replace: true });
   };
 
   const pickPlace = (biz) => {
@@ -556,7 +596,7 @@ export default function ExploreMap() {
               category={catOf(selected.category)}
               userPos={userPos}
               hasPreciseLocation={hasPreciseLocation}
-              local={demoMode}
+              local={selected.source !== 'api'}
               search={search}
               onSearch={setSearch}
               route={route}
@@ -574,7 +614,9 @@ export default function ExploreMap() {
               onClose={closeDetail}
               onNearby={showNearby}
               onLocate={() => locate(true)}
-              onFavoritesChange={() => user && setFavorites(getFavorites(user.id))}
+              isSaved={selected.source === 'api' ? favoritePlaces.some(place => place.id === selected.id) : localFavorites.includes(selected.id)}
+              onSaveFavorite={persistFavorite}
+              onFavoritesChange={() => user && setLocalFavorites(getFavorites(user.id))}
               startInDirections={dirIntent}
             />
           </motion.div>

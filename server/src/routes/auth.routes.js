@@ -6,7 +6,7 @@ import { query } from '../db.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 
 const router = Router();
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
 const ACCOUNT_TYPES = ['konsumen', 'pelaku'];
 
 const signToken = (user) =>
@@ -14,7 +14,8 @@ const signToken = (user) =>
 
 // halaman tujuan setelah login ditentukan dari data DB (jenis akun + jumlah usaha), bukan dari sesi klien
 async function profileOf(user) {
-  const { password: _pw, ...safe } = user;
+  const { id, name, phone, role, created_at } = user;
+  const safe = { id, name, phone, role, created_at };
   const { rows } = await query('SELECT COUNT(*)::int AS n FROM businesses WHERE owner_id = $1', [user.id]);
   const businessCount = rows[0].n;
   let accountType = ACCOUNT_TYPES.includes(user.account_type) ? user.account_type : 'konsumen';
@@ -27,13 +28,15 @@ async function profileOf(user) {
 }
 
 router.post('/register', authLimiter, async (req, res) => {
-  const { name, phone, password } = req.body;
-  const accountType = ACCOUNT_TYPES.includes(req.body.account_type) ? req.body.account_type : 'konsumen';
-  if (!name || !phone || !password) {
+  const { password } = req.body ?? {};
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const accountType = ACCOUNT_TYPES.includes(req.body?.account_type) ? req.body?.account_type : 'konsumen';
+  if (!name || name.length > 100 || !/^(?:\+?62|0)8\d{8,11}$/.test(phone) || typeof password !== 'string') {
     return res.status(400).json({ message: 'Nama, nomor HP, dan password wajib diisi' });
   }
-  if (password.length < 8) {
-    return res.status(400).json({ message: 'Password minimal 8 karakter' });
+  if (password.length < 8 || Buffer.byteLength(password) > 72) {
+    return res.status(400).json({ message: 'Password minimal 8 karakter dan maksimal 72 byte' });
   }
   try {
     const hash = await bcrypt.hash(password, 10);
@@ -49,8 +52,9 @@ router.post('/register', authLimiter, async (req, res) => {
 });
 
 router.post('/login', authLimiter, async (req, res) => {
-  const { phone, password } = req.body;
-  if (!phone || !password) {
+  const { password } = req.body ?? {};
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+  if (!phone || phone.length > 20 || typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) {
     return res.status(400).json({ message: 'Nomor HP dan password wajib diisi' });
   }
   try {
@@ -58,6 +62,7 @@ router.post('/login', authLimiter, async (req, res) => {
     const user = rows[0];
     const valid = user && (await bcrypt.compare(password, user.password));
     if (!valid) return res.status(401).json({ message: 'Nomor HP atau password salah' });
+    if (user.suspended_at) return res.status(403).json({ message: 'Akun ditangguhkan' });
     res.json({ token: signToken(user), user: await profileOf(user) });
   } catch {
     res.status(500).json({ message: 'Terjadi kesalahan server' });

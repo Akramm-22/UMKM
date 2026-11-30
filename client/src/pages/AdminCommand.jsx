@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, CheckCircle2, Flag, Check, X, Search, ListFilter } from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
+import { fetchAdminBusinesses, reviewBusiness } from '../lib/businessApi.js';
 import FloatingHeader from '../components/FloatingHeader.jsx';
 
 const INITIAL = [
@@ -35,7 +37,21 @@ const statusIcon = (status, selected) => {
 
 
 export default function AdminCommand() {
-  const [businesses, setBusinesses] = useState(INITIAL);
+  const { user } = useAuth();
+  const demo = Boolean(user?.demo);
+  const [businesses, setBusinesses] = useState(() => demo ? INITIAL : []);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    if (demo) return;
+    const controller = new AbortController();
+    fetchAdminBusinesses(controller.signal).then(setBusinesses).catch(() => {
+      if (!controller.signal.aborted) setError('Data usaha gagal dimuat.');
+    });
+    return () => controller.abort();
+  }, [demo]);
   const [selected, setSelected] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -53,14 +69,31 @@ export default function AdminCommand() {
     return b.name.toLowerCase().includes(q) || b.owner.toLowerCase().includes(q) || b.category.toLowerCase().includes(q);
   });
 
-  const setStatus = (id, status) => {
-    setBusinesses((list) => list.map((b) => (b.id === id ? { ...b, status } : b)));
-    setSelected(null);
+  const setStatus = async (id, status) => {
+    setError('');
+    setBusy(true);
+    try {
+      if (!demo) await reviewBusiness(id, status, reason.trim());
+      setBusinesses(list => list.map(b => b.id === id ? { ...b, status } : b));
+      setSelected(null);
+      setReason('');
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Keputusan gagal disimpan.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const select = business => {
+    setReason('');
+    setSelected(business);
   };
 
   return (
     <div className="relative h-screen w-full font-body bg-navy-900">
       <FloatingHeader label="Command Map · Admin" backTo="/admin" onBack={selected ? () => setSelected(null) : undefined} />
+
+      {error && <p role="alert" className="absolute left-4 bottom-4 z-[1200] bg-white text-danger rounded-xl px-4 py-2 text-sm">{error}</p>}
 
       {/* bar statistik atas */}
       <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1100] hidden sm:flex items-center gap-4 bg-navy-800/95 border border-navy-600 text-blue-50 text-xs font-semibold px-5 py-2.5 rounded-xl shadow-lg">
@@ -104,7 +137,7 @@ export default function AdminCommand() {
             key={b.id}
             position={[b.latitude, b.longitude]}
             icon={statusIcon(b.status, selected?.id === b.id)}
-            eventHandlers={{ click: () => setSelected(b) }}
+            eventHandlers={{ click: () => select(b) }}
           />
         ))}
       </MapContainer>
@@ -140,7 +173,7 @@ export default function AdminCommand() {
           {pendingVisible.map((b) => (
             <button
               key={b.id}
-              onClick={() => setSelected(b)}
+              onClick={() => select(b)}
               className={`w-full text-left rounded-xl p-3 border transition-all ${
                 selected?.id === b.id
                   ? 'bg-navy-600 border-yellow-500'
@@ -179,9 +212,16 @@ export default function AdminCommand() {
                 <X size={18} />
               </button>
             </div>
-            <div className="flex gap-2 mt-4">
+            {(demo || selected.status === 'pending') && (
+            <div className="mt-4 space-y-2">
+              {!demo && (
+                <input value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}
+                  placeholder="Alasan jika ditolak" aria-label="Alasan penolakan" className="w-full bg-navy-700 rounded-lg px-3 py-2 text-sm text-blue-50" />
+              )}
+              <div className="flex gap-2">
               {selected.status !== 'approved' && (
                 <button
+                  disabled={busy}
                   onClick={() => setStatus(selected.id, 'approved')}
                   className="flex-1 flex items-center justify-center gap-1.5 bg-success hover:brightness-110 text-white text-sm font-bold py-2.5 rounded-xl transition-all"
                 >
@@ -189,12 +229,15 @@ export default function AdminCommand() {
                 </button>
               )}
               <button
+                disabled={busy || (!demo && !reason.trim())}
                 onClick={() => setStatus(selected.id, 'rejected')}
                 className="flex-1 flex items-center justify-center gap-1.5 bg-danger hover:brightness-110 text-white text-sm font-bold py-2.5 rounded-xl transition-all"
               >
                 <X size={16} /> Tolak
               </button>
+              </div>
             </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

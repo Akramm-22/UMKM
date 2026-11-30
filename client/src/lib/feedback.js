@@ -86,16 +86,15 @@ export async function submitReport(business, user, { reason, detail }, { local =
   return report;
 }
 
-export async function fetchReports() {
-  const local = read(REPORTS_KEY);
-  const headers = authHeader();
-  if (!headers) return local;
-  try {
-    const { data } = await axios.get('/api/admin/reports', { headers });
-    return [...local, ...data.map((r) => ({ ...r, source: 'api' }))];
-  } catch {
-    return local;
-  }
+export async function fetchReports({ demo = false } = {}) {
+  if (demo) return read(REPORTS_KEY);
+  const { data } = await axios.get('/api/admin/reports', { params: { status: 'all' }, headers: authHeader() });
+  return data.map(report => ({ ...report, source: 'api' }));
+}
+
+export async function fetchAdminReviews() {
+  const { data } = await axios.get('/api/admin/reviews', { headers: authHeader() });
+  return data.map(review => ({ ...review, source: 'api' }));
 }
 
 export async function resolveReport(report, { status, suspend = false, note = '' }) {
