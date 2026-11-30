@@ -1,142 +1,137 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { query, transaction } from '../db.js';
+import rateLimit from 'express-rate-limit';
+import { validateId } from '../middlewares/id.middleware.js';
+import { recordBusinessMetrics } from '../businessMetrics.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { parseBusiness, WRITABLE, toParams, PUBLIC_COLUMNS } from '../validators/business.js';
 import { parseQuery, searchBusinesses, describe } from '../../../shared/smartSearch.mjs';
 
 const router = Router();
+router.param('id', validateId);
+const publicLimiter = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false });
 
-// GET /api/businesses?lat=-6.2&lng=106.8&radius=2  (radius dalam km)
-router.get('/', async (req, res) => {
-  const { lat, lng, radius = 2 } = req.query;
-  if (!lat || !lng) {
-    return res.status(400).json({ message: 'Parameter lat dan lng wajib diisi' });
+const locationOf = ({ lat, lng }) => {
+  const toNumber = value => typeof value === 'string' && value.trim() ? Number(value) : NaN;
+  const coordinates = [toNumber(lat), toNumber(lng)];
+  return Math.abs(coordinates[0]) <= 90 && Math.abs(coordinates[1]) <= 180 ? coordinates : null;
+};
+
+const distance = `6371 * acos(GREATEST(-1, LEAST(1,
+  cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) +
+  sin(radians($1)) * sin(radians(latitude))
+)))`;
+
+const ratingColumns = `(SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.business_id = b.id) AS rating,
+  (SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id)::int AS reviews`;
+
+router.get('/', publicLimiter, async (req, res) => {
+  const location = locationOf(req.query);
+  const radius = Number(req.query.radius ?? 2);
+  if (!location || !Number.isFinite(radius) || radius <= 0 || radius > 25) {
+    return res.status(400).json({ message: 'Lokasi atau radius (maksimal 25 km) tidak valid' });
   }
-  try {
-    // haversine via SQL untuk hitung jarak dari titik pengguna
-    const { rows } = await query(
-      `SELECT ${PUBLIC_COLUMNS},
-         (6371 * acos(
-           cos(radians($1)) * cos(radians(latitude)) *
-           cos(radians(longitude) - radians($2)) +
-           sin(radians($1)) * sin(radians(latitude))
-         )) AS distance_km
-       FROM businesses
-       WHERE status = 'approved'
-       ORDER BY distance_km
-       LIMIT 50`,
-      [lat, lng]
-    );
-    res.json(rows.filter((r) => r.distance_km <= Number(radius)));
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const { rows } = await query(
+    `SELECT ${PUBLIC_COLUMNS}, ${ratingColumns}, ${distance} AS distance_km
+     FROM businesses b WHERE status = 'approved' AND ${distance} <= $3
+     ORDER BY distance_km, id LIMIT 50`, [...location, radius]
+  );
+  res.json(rows);
 });
 
-// Smart Search: GET /api/businesses/search?q=warung terdekat&lat=-6.2&lng=106.8
-router.get('/search', async (req, res) => {
-  const lat = Number(req.query.lat);
-  const lng = Number(req.query.lng);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return res.status(400).json({ message: 'Lokasi (lat, lng) tidak valid' });
-  }
-  const parsed = parseQuery(String(req.query.q ?? '').slice(0, 100));
+router.get('/search', publicLimiter, async (req, res) => {
+  const location = locationOf(req.query);
+  if (!location) return res.status(400).json({ message: 'Lokasi (lat, lng) tidak valid' });
+  const term = String(req.query.q ?? '').trim().slice(0, 100);
+  const parsed = parseQuery(term);
   const radius = Math.min(25, Math.max(1, Number(req.query.radius) || 10));
-  try {
-    const { rows } = await query(
-      `SELECT * FROM (
-         SELECT ${PUBLIC_COLUMNS},
-           (SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.business_id = b.id) AS rating,
-           (SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id)::int AS reviews,
-           (6371 * acos(LEAST(1,
-             cos(radians($1)) * cos(radians(latitude)) * cos(radians(longitude) - radians($2)) +
-             sin(radians($1)) * sin(radians(latitude))
-           ))) AS distance_km
-         FROM businesses b
-         WHERE status = 'approved'
-       ) t
-       WHERE distance_km <= $3
-       ORDER BY distance_km
-       LIMIT 500`,
-      [lat, lng, radius]
-    );
-    const { results, sortedBy, areaMatchedByAddress } = searchBusinesses(rows, parsed, [lat, lng], { limit: 100 });
-    res.json({
-      parsed: { ...parsed, chips: describe(parsed), sortedBy, areaMatchedByAddress },
-      results: results.map((r) => ({ ...r.biz, distance_km: r.dist, why: r.why })),
-    });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+  const { rows } = await query(
+    `SELECT ${PUBLIC_COLUMNS}, ${ratingColumns}, ${distance} AS distance_km
+     FROM businesses b WHERE status = 'approved' AND ${distance} <= $3
+     ORDER BY distance_km, id LIMIT 500`, [...location, radius]
+  );
+  const { results, sortedBy, areaMatchedByAddress } = searchBusinesses(rows, parsed, location, { limit: 100 });
+  if (term) {
+    await recordBusinessMetrics(results.map(({ biz }) => biz.id), 'search')
+      .catch(error => console.error('Search metrics failed:', error.code || error.name));
   }
+  res.json({
+    parsed: { ...parsed, chips: describe(parsed), sortedBy, areaMatchedByAddress },
+    results: results.map((r) => ({ ...r.biz, distance_km: r.dist, why: r.why })),
+  });
 });
 
 // daftarkan usaha baru — status awal pending (PRD F10)
 router.post('/', requireAuth, async (req, res) => {
   const { errors, values } = parseBusiness(req.body);
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
-  try {
+  const business = await transaction(async client => {
     const cols = ['owner_id', ...WRITABLE];
-    const { rows } = await query(
+    const { rows: [created] } = await client.query(
       `INSERT INTO businesses (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id, status, created_at`,
       [req.user.id, ...toParams(values)]
     );
-    await query("UPDATE users SET account_type = 'pelaku' WHERE id = $1 AND account_type <> 'pelaku'", [req.user.id]).catch(() => {});
-    res.status(201).json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+    await client.query("UPDATE users SET account_type = 'pelaku' WHERE id = $1 AND account_type <> 'pelaku'", [req.user.id]);
+    return created;
+  });
+  res.status(201).json(business);
 });
 
 // perbaiki/perbarui data usaha — hanya pemilik; perubahan apa pun kembali ke antrean verifikasi
 router.put('/:id', requireAuth, async (req, res) => {
   const { errors, values } = parseBusiness(req.body);
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
-  try {
-    const sets = WRITABLE.map((c, i) => `${c} = $${i + 1}`).join(', ');
-    const n = WRITABLE.length;
-    const { rows } = await query(
-      `UPDATE businesses SET ${sets}, status = 'pending', review_note = NULL, reviewed_at = NULL, reviewed_by = NULL, updated_at = NOW()
-       WHERE id = $${n + 1} AND owner_id = $${n + 2} AND status IN ('pending', 'rejected', 'approved') RETURNING id, status, updated_at`,
-      [...toParams(values), req.params.id, req.user.id]
-    );
-    if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan atau tidak bisa diubah' });
-    res.json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const sets = WRITABLE.map((c, i) => `${c} = $${i + 1}`).join(', ');
+  const n = WRITABLE.length;
+  const { rows } = await query(
+    `UPDATE businesses SET ${sets}, status = 'pending', review_note = NULL, reviewed_at = NULL, reviewed_by = NULL, updated_at = NOW()
+     WHERE id = $${n + 1} AND owner_id = $${n + 2} AND status IN ('pending', 'rejected', 'approved') AND NOT suspended RETURNING id, status, updated_at`,
+    [...toParams(values), req.params.id, req.user.id]
+  );
+  if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan atau tidak bisa diubah' });
+  res.json(rows[0]);
 });
 
 // info operasional harian (promo & status buka) — tidak perlu verifikasi ulang
 router.patch('/:id/ops', requireAuth, async (req, res) => {
-  const promo = typeof req.body.promo === 'string' ? req.body.promo.trim().slice(0, 80) || null : null;
-  const isOpen = typeof req.body.is_open === 'boolean' ? req.body.is_open : null;
-  try {
-    const { rows } = await query(
-      `UPDATE businesses SET promo = $1, is_open = $2, updated_at = NOW()
-       WHERE id = $3 AND owner_id = $4 RETURNING id, promo, is_open, updated_at`,
-      [promo, isOpen, req.params.id, req.user.id]
-    );
-    if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
-    res.json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
+  const data = req.body ?? {};
+  const hasPromo = Object.hasOwn(data, 'promo');
+  const hasOpen = Object.hasOwn(data, 'is_open');
+  if ((!hasPromo && !hasOpen) || (hasPromo && data.promo !== null && typeof data.promo !== 'string')
+      || (hasOpen && data.is_open !== null && typeof data.is_open !== 'boolean')) {
+    return res.status(400).json({ message: 'Data operasional tidak valid' });
   }
+  const promo = hasPromo && data.promo ? data.promo.trim().slice(0, 80) || null : null;
+  if (hasPromo && data.promo_until != null && typeof data.promo_until !== 'string') {
+    return res.status(400).json({ message: 'Akhir promo tidak valid' });
+  }
+  const until = promo && data.promo_until ? new Date(data.promo_until) : null;
+  if (until && !(until.getTime() > Date.now())) return res.status(400).json({ message: 'Akhir promo harus setelah waktu sekarang' });
+  const { rows: [business] } = await query(
+    `UPDATE businesses SET promo = CASE WHEN $1 THEN $2 ELSE promo END,
+       is_open = CASE WHEN $3 THEN $4 ELSE is_open END,
+       promo_until = CASE WHEN $1 THEN $5 ELSE promo_until END, updated_at = NOW()
+     WHERE id = $6 AND owner_id = $7 AND status = 'approved'
+     RETURNING id, promo, promo_until, is_open, updated_at`,
+    [hasPromo, promo, hasOpen, data.is_open ?? null, until, req.params.id, req.user.id]
+  );
+  if (!business) return res.status(404).json({ message: 'Usaha aktif tidak ditemukan' });
+  res.json(business);
 });
 
 router.delete('/:id', requireAuth, async (req, res) => {
-  try {
-    const { rowCount } = await query('DELETE FROM businesses WHERE id = $1 AND owner_id = $2', [req.params.id, req.user.id]);
-    if (!rowCount) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
-    res.status(204).end();
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const { rowCount } = await query('DELETE FROM businesses WHERE id = $1 AND owner_id = $2', [req.params.id, req.user.id]);
+  if (!rowCount) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
+  res.status(204).end();
 });
 
 // usaha milik user yang sedang login (Business Dashboard) + ringkasan ulasan per usaha
 router.get('/mine', requireAuth, async (req, res) => {
   const { rows } = await query(
-    `SELECT b.*,
+    `SELECT b.*, CASE WHEN b.promo_until IS NULL OR b.promo_until > NOW() THEN b.promo END AS promo,
+       (SELECT jsonb_build_object('views', COALESCE(SUM(m.views), 0), 'search', COALESCE(SUM(m.search_impressions), 0),
+          'contacts', COALESCE(SUM(m.contact_clicks), 0))
+        FROM business_metrics m WHERE m.business_id = b.id AND m.day >= CURRENT_DATE - 6) AS metrics,
        (SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.business_id = b.id) AS rating,
        (SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id)::int AS review_count,
        (SELECT COUNT(*) FROM reports p WHERE p.business_id = b.id AND p.status = 'open')::int AS open_reports
@@ -146,59 +141,67 @@ router.get('/mine', requireAuth, async (req, res) => {
   res.json(rows);
 });
 
+router.get('/:id', publicLimiter, async (req, res) => {
+  const { rows: [business] } = await query(
+    `SELECT ${PUBLIC_COLUMNS}, ${ratingColumns} FROM businesses b WHERE id = $1 AND status = 'approved'`,
+    [req.params.id]
+  );
+  if (!business) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
+  res.json(business);
+});
+
+router.post('/:id/metrics', publicLimiter, async (req, res) => {
+  const kind = req.body?.kind;
+  if (!['view', 'contact'].includes(kind)) return res.status(400).json({ message: 'Jenis aktivitas tidak valid' });
+  await recordBusinessMetrics([Number(req.params.id)], kind);
+  res.status(204).end();
+});
+
 const REPORT_REASONS = ['not_found', 'closed', 'wrong_location', 'wrong_info', 'fake', 'other'];
 
 // ulasan publik untuk satu usaha (PRD F3, F7)
 router.get('/:id/reviews', async (req, res) => {
-  try {
-    const { rows } = await query(
-      `SELECT r.id, r.rating, r.comment, r.created_at, u.name AS user_name
-       FROM reviews r JOIN users u ON u.id = r.user_id
-       WHERE r.business_id = $1 ORDER BY r.created_at DESC LIMIT 50`,
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const { rows } = await query(
+    `SELECT r.id, r.user_id, r.rating, r.comment, r.created_at, u.name AS user_name
+     FROM reviews r JOIN users u ON u.id = r.user_id JOIN businesses b ON b.id = r.business_id
+     WHERE r.business_id = $1 AND b.status = 'approved' ORDER BY r.created_at DESC LIMIT 50`,
+    [req.params.id]
+  );
+  res.json(rows);
 });
 
 // satu ulasan per user per usaha — kirim ulang = perbarui ulasan
 router.post('/:id/reviews', requireAuth, async (req, res) => {
-  const rating = Number(req.body.rating);
-  const comment = typeof req.body.comment === 'string' ? req.body.comment.trim().slice(0, 500) : null;
+  const rating = Number(req.body?.rating);
+  const comment = typeof req.body?.comment === 'string' ? req.body.comment.trim().slice(0, 500) : null;
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     return res.status(400).json({ message: 'Rating harus 1–5' });
   }
-  try {
-    const { rows } = await query(
-      `INSERT INTO reviews (business_id, user_id, rating, comment) VALUES ($1,$2,$3,$4)
-       ON CONFLICT (business_id, user_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, created_at = NOW()
-       RETURNING *`,
-      [req.params.id, req.user.id, rating, comment]
-    );
-    res.status(201).json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const { rows } = await query(
+    `INSERT INTO reviews (business_id, user_id, rating, comment)
+     SELECT id, $2, $3, $4 FROM businesses WHERE id = $1 AND status = 'approved'
+     ON CONFLICT (business_id, user_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, created_at = NOW()
+     RETURNING *`,
+    [req.params.id, req.user.id, rating, comment]
+  );
+  if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
+  res.status(201).json(rows[0]);
 });
 
 // laporan konsumen → masuk antrean admin (PRD F9)
 router.post('/:id/reports', requireAuth, async (req, res) => {
-  const { reason } = req.body;
-  const detail = typeof req.body.detail === 'string' ? req.body.detail.trim().slice(0, 1000) : null;
+  const { reason } = req.body ?? {};
+  const detail = typeof req.body?.detail === 'string' ? req.body.detail.trim().slice(0, 1000) : null;
   if (!REPORT_REASONS.includes(reason)) {
     return res.status(400).json({ message: 'Alasan laporan tidak valid' });
   }
-  try {
-    const { rows } = await query(
-      `INSERT INTO reports (business_id, user_id, reason, detail) VALUES ($1,$2,$3,$4) RETURNING *`,
-      [req.params.id, req.user.id, reason, detail]
-    );
-    res.status(201).json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
+  const { rows } = await query(
+    `INSERT INTO reports (business_id, user_id, reason, detail)
+     SELECT id, $2, $3, $4 FROM businesses WHERE id = $1 AND status = 'approved' RETURNING *`,
+    [req.params.id, req.user.id, reason, detail]
+  );
+  if (!rows[0]) return res.status(404).json({ message: 'Usaha tidak ditemukan' });
+  res.status(201).json(rows[0]);
 });
 
 export default router;

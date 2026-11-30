@@ -1,3 +1,4 @@
+import { recordBusinessActivity } from '../lib/businessApi.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -10,7 +11,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { REPORT_REASONS, fetchReviews, submitReview, submitReport, hasOpenLocalReport } from '../lib/feedback.js';
 import { fetchRoute, fmtDistance, fmtDuration, arrivalTime } from '../lib/routing.js';
-import { weeklyHours, openStatus, todayKey, distanceKm, getFavorites, toggleFavorite, formatRupiah } from '../lib/place.js';
+import { weeklyHours, openStatus, todayKey, distanceKm, toggleFavorite, formatRupiah } from '../lib/place.js';
 import { PAYMENT_OPTIONS, AMENITY_OPTIONS, labelOf } from '../lib/businessForm.js';
 
 export const ROUTE_MODES = [
@@ -58,7 +59,7 @@ function Row({ icon: Icon, children, onClick, href, action, actionLabel, onActio
   return (
     <div className="group relative flex items-center">
       {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className={cls}>{body}</a>
+        <a href={href} onClick={onClick} target="_blank" rel="noreferrer" className={cls}>{body}</a>
       ) : onClick ? (
         <button type="button" onClick={onClick} className={cls}>{body}</button>
       ) : (
@@ -112,7 +113,7 @@ const stepIcon = (s) => {
 export default function BusinessDetailPanel({
   biz, category, userPos, hasPreciseLocation, local, search, onSearch,
   route, routing, routeError, routeMode, onRouteMode, onRoute, onClearRoute, onClose, onNearby, onLocate,
-  onFavoritesChange, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
+  isSaved, onSaveFavorite, onFavoritesChange, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
 }) {
   const { user } = useAuth();
   const [view, setView] = useState(startInDirections ? 'directions' : 'place');
@@ -120,7 +121,8 @@ export default function BusinessDetailPanel({
   const [hoursOpen, setHoursOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(true);
   const [toast, setToast] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saved = Boolean(isSaved);
   const [estimates, setEstimates] = useState({});
   const [reviews, setReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(true);
@@ -143,7 +145,6 @@ export default function BusinessDetailPanel({
     setReviewState({ sending: false, error: '', done: false });
     setReport({ reason: '', detail: '' });
     setReportState({ sending: false, error: '', done: user ? hasOpenLocalReport(biz.id, user.id) : false });
-    setSaved(user ? getFavorites(user.id).includes(biz.id) : false);
     setLoadingReviews(true);
     fetchReviews(biz, { local }).then((list) => {
       if (!alive) return;
@@ -152,6 +153,12 @@ export default function BusinessDetailPanel({
     });
     return () => { alive = false; };
   }, [biz, local, user, startInDirections]);
+
+  useEffect(() => {
+    if (!local) recordBusinessActivity(biz.id, 'view');
+  }, [biz.id, local]);
+
+  const trackContact = () => { if (!local) recordBusinessActivity(biz.id, 'contact'); };
 
   // estimasi waktu per moda untuk ikon di tampilan petunjuk arah, seperti Google Maps
   useEffect(() => {
@@ -203,7 +210,7 @@ export default function BusinessDetailPanel({
 
   const gmapsPlace = `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
   const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${userPos[0]},${userPos[1]}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
-  const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}`;
+  const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}${local ? '&demo=1' : ''}`;
   const shareText = `${biz.name}${biz.address ? ` — ${biz.address}` : ''}`;
 
   const copy = async (text, msg) => {
@@ -215,13 +222,23 @@ export default function BusinessDetailPanel({
     }
   };
 
-  const doSave = () => {
+  const doSave = async () => {
     if (!user) return flash('Masuk untuk menyimpan tempat', '/login');
-    const next = toggleFavorite(user.id, biz.id);
-    const on = next.includes(biz.id);
-    setSaved(on);
-    onFavoritesChange?.();
-    flash(on ? 'Disimpan ke favoritmu' : 'Dihapus dari favorit');
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (local || user.demo) {
+        toggleFavorite(user.id, biz.id);
+        onFavoritesChange?.();
+      } else {
+        await onSaveFavorite(biz, !saved);
+      }
+      flash(saved ? 'Dihapus dari favorit' : 'Disimpan ke favoritmu');
+    } catch {
+      flash('Favorit gagal diperbarui. Coba lagi.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const doShare = async () => {
@@ -380,6 +397,7 @@ export default function BusinessDetailPanel({
                   {phone && (
                     <div className="px-6 pb-4">
                       <a
+                        onClick={trackContact}
                         href={`https://wa.me/${phone}?text=${encodeURIComponent(`Halo ${biz.name}, saya lihat usaha Anda di PesanLokal.`)}`}
                         target="_blank"
                         rel="noreferrer"
@@ -477,7 +495,7 @@ export default function BusinessDetailPanel({
                     )}
 
                     {phone ? (
-                      <Row icon={Phone} href={`tel:+${phone}`} action={<Copy size={16} />} actionLabel="Salin nomor" onAction={() => copy(phoneDisplay, 'Nomor disalin')}>
+                      <Row icon={Phone} onClick={trackContact} href={`tel:+${phone}`} action={<Copy size={16} />} actionLabel="Salin nomor" onAction={() => copy(phoneDisplay, 'Nomor disalin')}>
                         {phoneDisplay}
                       </Row>
                     ) : (
@@ -537,7 +555,7 @@ export default function BusinessDetailPanel({
                     <div className="text-center py-10">
                       <BookOpen size={28} className="mx-auto text-blue-400" />
                       <p className="text-sm text-navy-700 mt-2">Pemilik belum menambahkan menu.</p>
-                      {phone && <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-block mt-2 text-sm font-semibold text-info hover:underline">Tanyakan lewat WhatsApp</a>}
+                      {phone && <a onClick={trackContact} href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="inline-block mt-2 text-sm font-semibold text-info hover:underline">Tanyakan lewat WhatsApp</a>}
                     </div>
                   )}
                   <p className="text-[11px] text-navy-500 mt-4">Harga dapat berubah sewaktu-waktu sesuai kebijakan pemilik.</p>

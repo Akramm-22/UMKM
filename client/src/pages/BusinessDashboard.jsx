@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye, Search, PhoneCall, Megaphone, X, CheckCircle2, Hourglass, BadgeCheck, Ban, PencilLine, Plus, Home, RadioTower, Store,
   MessageSquare, MapPin, ArrowRight, Star, Trash2, Phone, Globe, AtSign, Wallet, ChevronRight, Sparkles,
-  Loader2, AlertTriangle, Lightbulb, FileClock, MoreHorizontal, ExternalLink, Info, ChevronDown,
+  Loader2, AlertTriangle, FileClock, MoreHorizontal, ExternalLink, Info, ChevronDown,
 } from 'lucide-react';
 import ProfileMenu from '../components/ProfileMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -47,13 +47,11 @@ const ago = (iso) => {
   return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-// angka performa (estimasi) berbeda per usaha — analitik kunjungan belum dicatat server
 function perf(b) {
-  const seed = String(b.key).split('').reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 9973, 7);
   return [
-    { icon: Eye, label: 'Kunjungan minggu ini', value: 60 + (seed % 140), delta: `+${4 + (seed % 19)}%` },
-    { icon: Search, label: 'Muncul di pencarian', value: 180 + (seed % 260), delta: `+${2 + (seed % 11)}%` },
-    { icon: PhoneCall, label: 'Klik kontak', value: 12 + (seed % 40), delta: `+${5 + (seed % 23)}%` },
+    { icon: Eye, label: 'Kunjungan', value: b.metrics?.views ?? '—' },
+    { icon: Search, label: 'Muncul di pencarian', value: b.metrics?.search ?? '—' },
+    { icon: PhoneCall, label: 'Klik kontak', value: b.metrics?.contacts ?? '—' },
   ];
 }
 
@@ -304,14 +302,19 @@ function ConfirmDelete({ b, busy, onCancel, onConfirm }) {
 
 function PromoModal({ b, onClose, onSave }) {
   const [text, setText] = useState(b.promo ?? '');
+  const [until, setUntil] = useState(() => {
+    if (!b.promo_until) return '';
+    const date = new Date(b.promo_until);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      await onSave(text.trim() || null);
+      await onSave(text.trim() || null, until ? new Date(until).toISOString() : null);
       onClose();
-    } finally {
+    } catch { /* dashboard menampilkan kegagalan penyimpanan */ } finally {
       setBusy(false);
     }
   };
@@ -332,9 +335,16 @@ function PromoModal({ b, onClose, onSave }) {
           className="w-full mt-4 border border-blue-300 rounded-xl px-4 py-3 outline-none focus:border-navy-600 focus:ring-2 focus:ring-blue-200 text-navy-800 transition-all"
         />
         <p className="text-[10px] text-navy-500 text-right mt-1 font-data">{text.length}/80</p>
+        {b.source === 'api' && (
+          <label className="block mt-3 text-xs font-bold text-navy-700">
+            Berakhir pada
+            <input type="datetime-local" value={until} onChange={e => setUntil(e.target.value)}
+              className="w-full mt-1 border border-blue-300 rounded-xl px-3 py-2" />
+          </label>
+        )}
         <div className="flex gap-2 mt-3">
           {b.promo && (
-            <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(null); onClose(); } finally { setBusy(false); } }} className="px-4 bg-blue-100 hover:bg-blue-200 text-navy-700 text-sm font-bold rounded-xl transition-colors">Hapus promo</button>
+            <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(null, null); onClose(); } catch { /* dashboard menampilkan kegagalan */ } finally { setBusy(false); } }} className="px-4 bg-blue-100 hover:bg-blue-200 text-navy-700 text-sm font-bold rounded-xl transition-colors">Hapus promo</button>
           )}
           <button type="submit" disabled={busy} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
             {busy && <Loader2 size={15} className="animate-spin" />} Tayangkan Promo
@@ -787,21 +797,12 @@ export default function BusinessDashboard() {
                                     <s.icon size={17} className="text-navy-600" />
                                     <p className="font-heading font-extrabold text-xl sm:text-2xl text-navy-800 mt-1.5">{s.value}</p>
                                     <p className="text-[10px] sm:text-[11px] text-navy-500 leading-tight mt-0.5">{s.label}</p>
-                                    <p className="text-[11px] font-bold text-success mt-1">{s.delta}</p>
                                   </div>
                                 ))}
                               </div>
-                              <div className="mt-3 grid sm:grid-cols-2 gap-2.5">
-                                <div className="bg-white border border-blue-200 rounded-xl px-3.5 py-3">
-                                  <p className="text-[11px] font-bold text-navy-700 flex items-center gap-1.5"><Lightbulb size={12} className="text-yellow-600" /> Insight Hari Ini</p>
-                                  <p className="text-[11px] text-navy-500 mt-1">Puncak kunjungan terjadi pukul 12.00–13.00. Pertimbangkan promo jam makan siang.</p>
-                                </div>
-                                <div className="bg-white border border-blue-200 rounded-xl px-3.5 py-3">
-                                  <p className="text-[11px] font-bold text-navy-700 flex items-center gap-1.5"><Sparkles size={12} className="text-yellow-600" /> Aksi Cepat</p>
-                                  <p className="text-[11px] text-navy-500 mt-1">Perbarui jam buka dan foto menu agar rasio klik kontak tetap naik.</p>
-                                </div>
-                              </div>
-                              <p className="text-[10px] text-navy-500 mt-2.5">Angka kunjungan, pencarian & klik kontak adalah estimasi.</p>
+                              <p className="text-[10px] text-navy-500 mt-2.5">
+                                {selected.metrics ? 'Aktivitas tercatat dalam 7 hari terakhir.' : 'Statistik belum tersedia untuk usaha demo.'}
+                              </p>
                             </div>
                           </motion.div>
                         </div>
@@ -927,7 +928,7 @@ export default function BusinessDashboard() {
             key="promo"
             b={promoFor}
             onClose={() => setPromoFor(null)}
-            onSave={(text) => patch(promoFor, { promo: text }, text ? 'Promo ditayangkan' : 'Promo dihapus')}
+            onSave={(text, until) => patch(promoFor, { promo: text, promo_until: until }, text ? 'Promo ditayangkan' : 'Promo dihapus')}
           />
         )}
       </AnimatePresence>

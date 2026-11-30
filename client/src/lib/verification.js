@@ -132,25 +132,21 @@ const authHeader = () => {
 export async function apiSubmissions() {
   const headers = authHeader();
   if (!headers) return [];
-  try {
-    const { data } = await axios.get('/api/admin/businesses/pending', { headers });
-    return data.map((b) => ({
-      id: `api-${b.id}`,
-      apiId: b.id,
-      name: b.name,
-      owner: b.owner_name,
-      cat: b.subcategory || b.category,
-      status: 'pending',
-      source: 'api',
-      submission: withDocs({
-        ...b,
-        submitted_at: b.created_at,
-        owner: { name: b.owner_name, phone: b.owner_phone, since: b.owner_since ?? null, businesses: b.owner_business_count ?? null, nik: null },
-      }),
-    }));
-  } catch {
-    return [];
-  }
+  const { data } = await axios.get('/api/admin/businesses/pending', { headers });
+  return data.map((b) => ({
+    id: `api-${b.id}`,
+    apiId: b.id,
+    name: b.name,
+    owner: b.owner_name,
+    cat: b.subcategory || b.category,
+    status: 'pending',
+    source: 'api',
+    submission: withDocs({
+      ...b,
+      submitted_at: b.created_at,
+      owner: { name: b.owner_name, phone: b.owner_phone, since: b.owner_since ?? null, businesses: b.owner_business_count ?? null, nik: null },
+    }),
+  }));
 }
 
 export async function saveDecision(item, decision) {

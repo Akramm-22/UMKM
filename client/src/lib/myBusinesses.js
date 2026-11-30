@@ -58,6 +58,8 @@ const fromApi = (r) => ({
   source: 'api',
   status: r.status,
   promo: r.promo ?? null,
+  promo_until: r.promo_until ?? null,
+  metrics: r.metrics ?? null,
   is_open: r.is_open ?? null,
   rating: r.rating != null ? Number(r.rating) : null,
   review_count: r.review_count ?? 0,
@@ -114,7 +116,7 @@ export const demoBusinessCount = (user) =>
 
 export async function fetchMyBusinesses(user) {
   if (!user) return [];
-  const local = read(LOCAL_KEY).filter((s) => s.owner === user.name).map(fromLocal);
+  const local = user.demo ? read(LOCAL_KEY).filter((s) => s.owner === user.name).map(fromLocal) : [];
   const headers = authHeader();
   let api = [];
   if (headers && !user.demo) {
@@ -127,14 +129,16 @@ export async function fetchMyBusinesses(user) {
 
 // promo & status buka: info harian, tidak perlu verifikasi ulang
 export async function updateOps(biz, patch) {
-  const next = { promo: 'promo' in patch ? patch.promo : biz.promo, is_open: 'is_open' in patch ? patch.is_open : biz.is_open };
+  const next = { ...patch };
   if (biz.source === 'api') {
-    await axios.patch(`/api/businesses/${biz.id}/ops`, next, { headers: authHeader() });
+    const { data } = await axios.patch(`/api/businesses/${biz.id}/ops`, next, { headers: authHeader() });
+    return { ...biz, ...data };
   } else if (biz.source === 'local') {
     const at = new Date().toISOString();
     write(LOCAL_KEY, read(LOCAL_KEY).map((s) => (s.id === biz.editId ? { ...s, ...next, ops_at: at } : s)));
   } else {
-    write(OPS_KEY, { ...read(OPS_KEY, {}), [biz.key]: { ...next, at: new Date().toISOString() } });
+    const saved = read(OPS_KEY, {});
+    write(OPS_KEY, { ...saved, [biz.key]: { ...saved[biz.key], ...next, at: new Date().toISOString() } });
   }
   return { ...biz, ...next };
 }

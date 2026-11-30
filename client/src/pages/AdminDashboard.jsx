@@ -12,11 +12,13 @@ import { useAuth } from '../context/AuthContext.jsx';
 import ProfileMenu, { Avatar } from '../components/ProfileMenu.jsx';
 import SubmissionReview from '../components/SubmissionReview.jsx';
 import DecisionResult from '../components/DecisionResult.jsx';
+import AdminUsers from '../components/admin/AdminUsers.jsx';
 import AdminOverview from '../components/admin/AdminOverview.jsx';
 import {
   demoSubmission, demoDecision, localSubmissions, apiSubmissions, saveDecision, verificationLog, reasonText, waitedHours, fmtWaited,
 } from '../lib/verification.js';
-import { fetchReports, resolveReport, reasonLabel, fetchLocalReviews, removeReview } from '../lib/feedback.js';
+import { fetchAdminBusinesses, setBusinessVisibility } from '../lib/businessApi.js';
+import { fetchReports, resolveReport, reasonLabel, fetchLocalReviews, fetchAdminReviews, removeReview } from '../lib/feedback.js';
 
 const timeAgo = (iso) => {
   const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -133,7 +135,9 @@ function SettingSection({ icon: Icon, title, sub, delay, children }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [view, setView] = useState('ringkasan');
-  const [biz, setBiz] = useState(BIZ_INIT);
+  const demo = Boolean(user?.demo);
+  const [biz, setBiz] = useState(() => demo ? BIZ_INIT : []);
+  const [error, setError] = useState('');
   const [decided, setDecided] = useState({ approved: 0, rejected: 0 });
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('semua');
@@ -152,27 +156,51 @@ export default function AdminDashboard() {
   const [result, setResult] = useState(null);
   const [statsKey, setStatsKey] = useState(0);
 
-  // gabungkan pengajuan nyata (API) & dari form lokal ke antrean demo
-  useEffect(() => {
-    const merge = (extra) => setBiz((list) => [...list.filter((b) => !extra.some((x) => x.id === b.id)), ...extra]);
-    merge(localSubmissions());
-    apiSubmissions().then((rows) => rows.length && merge(rows));
-  }, []);
+  const loadBusinesses = useCallback(async () => {
+    if (demo) {
+      setBiz([...BIZ_INIT, ...localSubmissions()]);
+      return;
+    }
+    try {
+      const [rows, pendingRows] = await Promise.all([fetchAdminBusinesses(), apiSubmissions()]);
+      const pendingById = new Map(pendingRows.map(row => [row.apiId, row]));
+      setBiz(rows.map(row => ({
+        ...row,
+        id: `api-${row.id}`,
+        apiId: row.id,
+        source: 'api',
+        cat: row.category.charAt(0).toUpperCase() + row.category.slice(1),
+        submission: pendingById.get(row.id)?.submission,
+      })));
+    } catch {
+      setError('Daftar usaha gagal dimuat.');
+    }
+  }, [demo]);
 
-  const loadFeedback = useCallback(() => {
-    fetchReports().then(setReports);
-    setReviews(fetchLocalReviews());
-  }, []);
+  useEffect(() => { loadBusinesses(); }, [loadBusinesses]);
 
-  // laporan dari tab konsumen di browser yang sama ikut masuk tanpa reload
+  const loadFeedback = useCallback(async () => {
+    try {
+      const [nextReports, nextReviews] = await Promise.all([
+        fetchReports({ demo }),
+        demo ? fetchLocalReviews() : fetchAdminReviews(),
+      ]);
+      setReports(nextReports);
+      setReviews(nextReviews);
+    } catch {
+      setError('Laporan atau ulasan gagal dimuat.');
+    }
+  }, [demo]);
+
   useEffect(() => {
     loadFeedback();
-    const onStorage = (e) => {
+    if (!demo) return;
+    const onStorage = e => {
       if (e.key === 'pl_local_reports' || e.key === 'pl_local_reviews') loadFeedback();
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [loadFeedback]);
+  }, [demo, loadFeedback]);
 
   const openReports = reports.filter((r) => r.status === 'open');
   const activityFeed = [
@@ -183,7 +211,7 @@ export default function AdminDashboard() {
       time: timeAgo(r.created_at),
       key: `report-${r.id}`,
     })),
-    ...ACTIVITIES,
+    ...(demo ? ACTIVITIES : []),
   ];
 
   const actOnReport = async (r, status, suspend = false) => {
@@ -191,17 +219,24 @@ export default function AdminDashboard() {
     try {
       const updated = await resolveReport(r, { status, suspend, note: notes[r.id] ?? '' });
       setReports((list) => list.map((x) => (x.id === r.id ? updated : x)));
-      if (suspend) setBiz((list) => list.map((b) => (b.name === r.business_name ? { ...b, status: 'rejected' } : b)));
-      setStatsKey((n) => n + 1);
+      if (!demo) await loadBusinesses();
+      else if (suspend) setBiz(list => list.map(b => b.name === r.business_name ? { ...b, status: 'rejected' } : b));
+      setStatsKey(n => n + 1);
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Keputusan laporan gagal disimpan.');
     } finally {
       setBusyReport(null);
     }
   };
 
   const deleteReview = async (rv) => {
-    await removeReview(rv);
-    setReviews((list) => list.filter((x) => x.id !== rv.id));
-    setStatsKey((n) => n + 1);
+    try {
+      await removeReview(rv);
+      setReviews(list => list.filter(x => x.id !== rv.id));
+      setStatsKey(n => n + 1);
+    } catch {
+      setError('Ulasan gagal dihapus.');
+    }
   };
 
   const pending = biz
@@ -213,6 +248,21 @@ export default function AdminDashboard() {
   const setStatus = (id, status, isDecision = false) => {
     setBiz((list) => list.map((b) => (b.id === id ? { ...b, status } : b)));
     if (isDecision) setDecided((d) => (status === 'approved' ? { ...d, approved: d.approved + 1 } : { ...d, rejected: d.rejected + 1 }));
+  };
+
+  const changeVisibility = async (business, suspended) => {
+    setError('');
+    if (business.source !== 'api') {
+      setStatus(business.id, suspended ? 'rejected' : 'approved');
+      return;
+    }
+    try {
+      const updated = await setBusinessVisibility(business.apiId, suspended);
+      setBiz(list => list.map(b => b.id === business.id ? { ...b, status: updated.status, suspended: updated.suspended } : b));
+      setStatsKey(n => n + 1);
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Status usaha gagal diperbarui.');
+    }
   };
 
   const decide = async (item, decision) => {
@@ -240,7 +290,8 @@ export default function AdminDashboard() {
     { key: 'peta', icon: Radar, label: 'Peta Komando', to: '/admin/peta' },
     { key: 'verifikasi', icon: ShieldCheck, label: 'Verifikasi', badge: pending.length },
     { key: 'usaha', icon: Building2, label: 'Daftar Usaha' },
-    { key: 'laporan', icon: TriangleAlert, label: 'Laporan', badge: reported.length + openReports.length },
+    { key: 'laporan', icon: TriangleAlert, label: 'Laporan', badge: openReports.length + (demo ? reported.length : 0) },
+    ...(!demo ? [{ key: 'pengguna', icon: Users, label: 'Pengguna' }] : []),
     { key: 'pengaturan', icon: SlidersHorizontal, label: 'Pengaturan' },
   ];
 
@@ -248,7 +299,8 @@ export default function AdminDashboard() {
     ringkasan: { h: `${greet}, ${user?.name?.split(' ')[0] ?? 'Admin'}`, p: 'Pantau kesehatan ekosistem UMKM-mu — semua angka dihitung dari data sistem.' },
     verifikasi: { h: 'Verifikasi Pendaftaran', p: `${pending.length} usaha menunggu tinjauanmu — jaga SLA ≤ ${settings.sla} jam.` },
     usaha: { h: 'Daftar Usaha', p: `${biz.length} usaha terdaftar di wilayahmu.` },
-    laporan: { h: 'Laporan & Ulasan', p: reported.length + openReports.length ? `${reported.length + openReports.length} laporan butuh tindak lanjut.` : 'Tidak ada laporan aktif.' },
+    laporan: { h: 'Laporan & Ulasan', p: openReports.length + (demo ? reported.length : 0) ? `${openReports.length + (demo ? reported.length : 0)} laporan butuh tindak lanjut.` : 'Tidak ada laporan aktif.' },
+    pengguna: { h: 'Kelola Pengguna', p: 'Tinjau status akun dan tangguhkan atau pulihkan akses.' },
     pengaturan: { h: 'Pengaturan Panel', p: 'Atur verifikasi, moderasi, dan notifikasi sesuai kebutuhanmu.' },
   };
 
@@ -495,6 +547,7 @@ export default function AdminDashboard() {
 
 
           {/* ═══ RINGKASAN ═══ */}
+          {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
           {view === 'ringkasan' && (
             <AdminOverview
               sla={settings.sla}
@@ -688,12 +741,12 @@ export default function AdminDashboard() {
 
                           <div className="col-span-2 md:col-span-1 flex justify-end gap-1.5">
                             {b.status === 'approved' && (
-                              <button onClick={() => setStatus(b.id, 'rejected')} className="flex items-center gap-1.5 text-[11px] font-bold text-navy-600 bg-white hover:text-danger border border-blue-200 hover:border-danger hover:bg-danger/5 px-3 py-1.5 rounded-lg transition-colors">
+                              <button onClick={() => changeVisibility(b, true)} className="flex items-center gap-1.5 text-[11px] font-bold text-navy-600 bg-white hover:text-danger border border-blue-200 hover:border-danger hover:bg-danger/5 px-3 py-1.5 rounded-lg transition-colors">
                                 <EyeOff size={13} /> Tangguhkan
                               </button>
                             )}
-                            {b.status === 'rejected' && (
-                              <button onClick={() => setStatus(b.id, 'approved')} className="flex items-center gap-1.5 text-[11px] font-bold text-navy-600 bg-white hover:text-success border border-blue-200 hover:border-success hover:bg-success/5 px-3 py-1.5 rounded-lg transition-colors">
+                            {b.status === 'rejected' && (demo || b.suspended) && (
+                              <button onClick={() => changeVisibility(b, false)} className="flex items-center gap-1.5 text-[11px] font-bold text-navy-600 bg-white hover:text-success border border-blue-200 hover:border-success hover:bg-success/5 px-3 py-1.5 rounded-lg transition-colors">
                                 <RotateCcw size={13} /> Pulihkan
                               </button>
                             )}
@@ -865,7 +918,7 @@ export default function AdminDashboard() {
                   </motion.div>
 
                   {/* usaha berstatus dilaporkan */}
-                  {reported.length > 0 && (
+                  {demo && reported.length > 0 && (
                     <motion.div {...rise(0.15)} className="bg-white border border-blue-200 rounded-2xl overflow-hidden">
                       <p className="font-heading font-bold text-sm flex items-center gap-2 px-4 sm:px-5 py-3.5 border-b border-blue-100">
                         <TriangleAlert size={15} className="text-danger" /> Usaha Berstatus Dilaporkan
@@ -873,7 +926,7 @@ export default function AdminDashboard() {
                       </p>
                       <div className="divide-y divide-blue-100">
                         <AnimatePresence>
-                          {reported.map((b) => (
+                          {reported.filter(() => demo).map((b) => (
                             <motion.div key={b.id} layout exit={{ opacity: 0, x: 40 }} className="p-4 sm:px-5">
                               <div className="flex items-start gap-3">
                                 <span className="shrink-0 w-10 h-10 rounded-xl bg-danger/10 text-danger font-heading font-extrabold flex items-center justify-center">{b.name.slice(0, 1)}</span>
@@ -882,10 +935,10 @@ export default function AdminDashboard() {
                                   <p className="text-[11px] text-navy-500 mt-0.5">{b.owner} · {b.cat} · {b.reporter}</p>
                                   <blockquote className="text-xs text-navy-700 bg-blue-50 border-l-2 border-danger/50 rounded-r-lg px-3 py-2 mt-2.5 leading-relaxed">“{b.reason}”</blockquote>
                                   <div className="flex flex-wrap justify-end gap-2 mt-3">
-                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStatus(b.id, 'rejected')} className="flex items-center gap-1.5 bg-white border border-blue-200 hover:border-danger hover:text-danger text-navy-600 text-[11px] font-bold px-3.5 py-2 rounded-lg transition-colors">
+                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => changeVisibility(b, true)} className="flex items-center gap-1.5 bg-white border border-blue-200 hover:border-danger hover:text-danger text-navy-600 text-[11px] font-bold px-3.5 py-2 rounded-lg transition-colors">
                                       <EyeOff size={13} /> Tangguhkan Usaha
                                     </motion.button>
-                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setStatus(b.id, 'approved')} className="flex items-center gap-1.5 bg-success hover:brightness-110 text-white text-[11px] font-bold px-3.5 py-2 rounded-lg transition-all">
+                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => changeVisibility(b, false)} className="flex items-center gap-1.5 bg-success hover:brightness-110 text-white text-[11px] font-bold px-3.5 py-2 rounded-lg transition-all">
                                       <Check size={13} /> Abaikan Laporan
                                     </motion.button>
                                   </div>
@@ -939,6 +992,7 @@ export default function AdminDashboard() {
           })()}
 
           {/* ═══ PENGATURAN ═══ */}
+          {view === 'pengguna' && !demo && <AdminUsers />}
           {view === 'pengaturan' && (() => {
             const set = (patch) => setSettings((s) => ({ ...s, ...patch }));
             const flip = (k) => set({ [k]: !settings[k] });

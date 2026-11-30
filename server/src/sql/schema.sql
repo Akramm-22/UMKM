@@ -1,8 +1,14 @@
 -- role disimpan di users; 'guest' tidak perlu akun
-CREATE TYPE user_role AS ENUM ('user', 'admin');
-CREATE TYPE business_status AS ENUM ('pending', 'approved', 'rejected', 'reported');
+DO $$ BEGIN
+  CREATE TYPE user_role AS ENUM ('user', 'admin');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE TYPE business_status AS ENUM ('pending', 'approved', 'rejected', 'reported');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id          SERIAL PRIMARY KEY,
   name        VARCHAR(100) NOT NULL,
   phone       VARCHAR(20) UNIQUE NOT NULL,
@@ -11,7 +17,7 @@ CREATE TABLE users (
   created_at  TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE businesses (
+CREATE TABLE IF NOT EXISTS businesses (
   id          SERIAL PRIMARY KEY,
   owner_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name        VARCHAR(150) NOT NULL,
@@ -43,7 +49,7 @@ CREATE TABLE businesses (
   updated_at  TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE reviews (
+CREATE TABLE IF NOT EXISTS reviews (
   id          SERIAL PRIMARY KEY,
   business_id INT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -53,16 +59,19 @@ CREATE TABLE reviews (
   UNIQUE (business_id, user_id)           -- 1 ulasan per user per usaha (PRD F7)
 );
 
-CREATE TABLE favorites (
+CREATE TABLE IF NOT EXISTS favorites (
   user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   business_id INT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   PRIMARY KEY (user_id, business_id)
 );
 
 -- laporan konsumen: usaha fiktif, tutup, info salah (PRD F9, F17)
-CREATE TYPE report_status AS ENUM ('open', 'resolved', 'dismissed');
+DO $$ BEGIN
+  CREATE TYPE report_status AS ENUM ('open', 'resolved', 'dismissed');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE reports (
+CREATE TABLE IF NOT EXISTS reports (
   id          SERIAL PRIMARY KEY,
   business_id INT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
   user_id     INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -73,11 +82,11 @@ CREATE TABLE reports (
   created_at  TIMESTAMPTZ DEFAULT NOW(),
   resolved_at TIMESTAMPTZ
 );
-CREATE INDEX idx_reports_status ON reports (status);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status);
 
 -- index geospasial sederhana untuk query "usaha di sekitar"
-CREATE INDEX idx_businesses_location ON businesses (latitude, longitude);
-CREATE INDEX idx_businesses_status ON businesses (status);
+CREATE INDEX IF NOT EXISTS idx_businesses_location ON businesses (latitude, longitude);
+CREATE INDEX IF NOT EXISTS idx_businesses_status ON businesses (status);
 
 -- migrasi untuk database yang sudah dibuat sebelum kolom verifikasi ditambahkan
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS review_note TEXT;
@@ -100,3 +109,21 @@ ALTER TABLE businesses ADD COLUMN IF NOT EXISTS promo VARCHAR(80);
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS is_open BOOLEAN;
 -- jenis akun non-admin: menentukan halaman tujuan setelah login
 ALTER TABLE users ADD COLUMN IF NOT EXISTS account_type VARCHAR(10) NOT NULL DEFAULT 'konsumen';
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS promo_until TIMESTAMPTZ;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS suspended BOOLEAN NOT NULL DEFAULT false;
+UPDATE users SET account_type = 'pelaku'
+WHERE account_type <> 'pelaku' AND EXISTS (SELECT 1 FROM businesses WHERE owner_id = users.id);
+
+CREATE TABLE IF NOT EXISTS business_metrics (
+  business_id INT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  day DATE NOT NULL DEFAULT CURRENT_DATE,
+  views INT NOT NULL DEFAULT 0,
+  search_impressions INT NOT NULL DEFAULT 0,
+  contact_clicks INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (business_id, day)
+);
+
+CREATE INDEX IF NOT EXISTS idx_businesses_owner ON businesses (owner_id);
+CREATE INDEX IF NOT EXISTS idx_reports_business_status ON reports (business_id, status);

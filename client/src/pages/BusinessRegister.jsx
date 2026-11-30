@@ -148,7 +148,7 @@ export default function BusinessRegister() {
     if (editId) return emptyForm();
     try {
       const d = JSON.parse(localStorage.getItem(draftKey) ?? 'null');
-      return d ? { ...emptyForm(), ...d.form } : emptyForm();
+      return d ? { ...emptyForm(), ...d.form, owner_id_doc: null } : emptyForm();
     } catch {
       return emptyForm();
     }
@@ -170,7 +170,7 @@ export default function BusinessRegister() {
   // muat pengajuan yang ditolak untuk diperbaiki
   useEffect(() => {
     if (!editId) return;
-    const local = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]').find((s) => String(s.id) === editId);
+    const local = user?.demo && JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]').find((s) => String(s.id) === editId && s.owner === user.name);
     if (local) {
       setForm(toForm(local));
       setEditing({ source: 'local', id: local.id, review: local.review });
@@ -191,16 +191,16 @@ export default function BusinessRegister() {
 
   // draf otomatis agar isian tidak hilang saat halaman tertutup
   useEffect(() => {
-    if (editing || done) return undefined;
+    if (editId || done) return undefined;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(draftKey, JSON.stringify({ form, at: Date.now() }));
+        localStorage.setItem(draftKey, JSON.stringify({ form: { ...form, owner_id_doc: null }, at: Date.now() }));
       } catch {
         localStorage.setItem(draftKey, JSON.stringify({ form: { ...form, photos: emptyForm().photos, owner_id_doc: null }, at: Date.now() }));
       }
     }, 600);
     return () => clearTimeout(t);
-  }, [form, draftKey, editing, done]);
+  }, [form, draftKey, editId, done]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setAddr = (k, v) => setForm((f) => ({ ...f, address_detail: { ...f.address_detail, [k]: v } }));
@@ -311,25 +311,22 @@ export default function BusinessRegister() {
     const rec = toRecord(form);
     const token = localStorage.getItem('pl_token');
     try {
-      if (!token || user?.demo) throw Object.assign(new Error('demo'), { offline: true });
-      const headers = { Authorization: `Bearer ${token}` };
-      if (editing?.source === 'api') await axios.put(`/api/businesses/${editing.id}`, rec, { headers });
-      else await axios.post('/api/businesses', rec, { headers });
-    } catch (err) {
-      const status = err.response?.status;
-      if (status && status < 500) {
-        setSubmitError(err.response.data?.message ?? 'Data ditolak server. Periksa kembali isian.');
-        setLoading(false);
-        return;
-      }
-      try {
-        saveLocal(rec);
+      if (user?.demo) {
+        saveLocal({ ...rec, owner_id_doc: null });
         setDemoNote(true);
-      } catch {
-        setSubmitError('Penyimpanan perangkat penuh. Kurangi jumlah/ukuran foto lalu coba lagi.');
-        setLoading(false);
-        return;
+      } else {
+        if (!token) throw new Error('Sesi berakhir. Masuk ulang sebelum mengirim.');
+        if (editId && editing?.source !== 'api') throw new Error('Data usaha untuk diedit belum berhasil dimuat.');
+        const headers = { Authorization: `Bearer ${token}` };
+        if (editing?.source === 'api') await axios.put(`/api/businesses/${editing.id}`, rec, { headers });
+        else await axios.post('/api/businesses', rec, { headers });
       }
+    } catch (err) {
+      setSubmitError(err.response?.data?.message ?? (err.response ? 'Data gagal dikirim. Coba lagi.' :
+        user?.demo ? 'Gagal menyimpan data demo di perangkat ini.' :
+        token && (err.code || err.request) ? 'Server tidak dapat dihubungi. Data belum dikirim.' : err.message));
+      setLoading(false);
+      return;
     }
     localStorage.removeItem(draftKey);
     becomePelaku();
