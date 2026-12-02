@@ -3,7 +3,14 @@
   "version": "1.0.0",
   "description": "PesanLokal — platform direktori & promosi usaha lokal",
   "scripts": {
-    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\""
+    "install:all": "npm ci && npm ci --prefix server && npm ci --prefix client",
+    "env:init": "node scripts/init-env.mjs",
+    "dev": "concurrently --kill-others-on-fail \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm run build --prefix client",
+    "test": "npm test --prefix server"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "keywords": [],
   "author": "",

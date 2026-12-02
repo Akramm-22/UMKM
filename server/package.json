@@ -8,6 +8,8 @@
     "start": "node src/index.js",
     "test": "node --test",
     "env:init": "node scripts/init-env.js",
+    "email:check": "node scripts/check-email.js",
+    "email:digest": "node scripts/send-admin-digest.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.js",
     "db:push": "npm run db:migrate"
@@ -25,10 +27,12 @@
     "express-rate-limit": "^8.7.4",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "10.6.2",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "drizzle-kit": "0.31.10",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "smtp-server": "3.21.8"
   }
 }

@@ -36,6 +36,7 @@ export function AuthProvider({ children }) {
   };
 
   const fromServer = (data) => {
+    if (!data?.token || !data?.user?.id) throw new Error('Respons sesi dari server tidak lengkap.');
     const { landing, ...rest } = data.user;
     const u = { ...rest, persona: personaOf(rest) };
     persist(u, data.token);
@@ -50,13 +51,26 @@ export function AuthProvider({ children }) {
       persist(dummy.user);
       return { ...dummy.user, landing: demoLanding(dummy.user) };
     }
-    const { data } = await axios.post('/api/auth/login', { phone, password });
+    const identifier = phone.trim();
+    const credentials = identifier.includes('@') ? { email: identifier, password } : { phone: identifier, password };
+    const { data } = await axios.post('/api/auth/login', credentials);
     return fromServer(data);
   };
 
-  const register = async (name, phone, password, accountType = 'konsumen') => {
-    const { data } = await axios.post('/api/auth/register', { name, phone, password, account_type: accountType });
+  const register = async (name, phone, password, accountType = 'konsumen', email) => {
+    const { data } = await axios.post('/api/auth/register', { name, phone, email, password, account_type: accountType });
+    // Pendaftaran belum membuat sesi. JWT hanya disimpan setelah kode email diterima server.
+    return data;
+  };
+
+  const verifyOtp = async (email, otp) => {
+    const { data } = await axios.post('/api/auth/verify-otp', { email, otp });
     return fromServer(data);
+  };
+
+  const resendOtp = async (email) => {
+    const { data } = await axios.post('/api/auth/resend-otp', { email });
+    return data;
   };
 
   // status akun terbaru dari server (jumlah usaha, jenis akun) — dipakai halaman pelaku usaha
@@ -74,6 +88,7 @@ export function AuthProvider({ children }) {
 
   const loginDemo = (persona) => {
     const u = DEMO_USERS[persona];
+    localStorage.removeItem('pl_token');
     persist(u);
     return u;
   };
@@ -91,7 +106,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, loginDemo, logout, becomePelaku, refreshProfile }}>
+    <AuthContext.Provider value={{ user, login, register, verifyOtp, resendOtp, loginDemo, logout, becomePelaku, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

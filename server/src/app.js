@@ -6,6 +6,8 @@ import adminRoutes from './routes/admin.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import businessRoutes from './routes/business.routes.js';
 import favoriteRoutes from './routes/favorite.routes.js';
+import profileRoutes from './routes/profile.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 
 export const app = express();
 const origins = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173').split(',').map(origin => origin.trim());
@@ -21,8 +23,10 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/auth', profileRoutes);
 app.use('/api/businesses', businessRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin', notificationRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Endpoint tidak ditemukan' }));
 
