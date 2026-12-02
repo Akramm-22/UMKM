@@ -2,7 +2,10 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
-import { query } from '../db.js';
+import { count, eq } from 'drizzle-orm';
+import { db } from '../db.js';
+import { jwtSecret } from '../config.js';
+import { businesses, users } from '../db/schema.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 
 const router = Router();
@@ -10,18 +13,17 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHea
 const ACCOUNT_TYPES = ['konsumen', 'pelaku'];
 
 const signToken = (user) =>
-  jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  jwt.sign({ id: user.id, role: user.role }, jwtSecret(), { expiresIn: '7d' });
 
 // halaman tujuan setelah login ditentukan dari data DB (jenis akun + jumlah usaha), bukan dari sesi klien
 async function profileOf(user) {
   const { id, name, phone, role, created_at } = user;
   const safe = { id, name, phone, role, created_at };
-  const { rows } = await query('SELECT COUNT(*)::int AS n FROM businesses WHERE owner_id = $1', [user.id]);
-  const businessCount = rows[0].n;
+  const [{ businessCount }] = await db.select({ businessCount: count() }).from(businesses).where(eq(businesses.owner_id, user.id));
   let accountType = ACCOUNT_TYPES.includes(user.account_type) ? user.account_type : 'konsumen';
   if (businessCount > 0 && accountType !== 'pelaku') {
     accountType = 'pelaku';
-    await query("UPDATE users SET account_type = 'pelaku' WHERE id = $1", [user.id]);
+    await db.update(users).set({ account_type: 'pelaku' }).where(eq(users.id, user.id));
   }
   const landing = user.role === 'admin' ? '/admin' : businessCount > 0 ? '/dashboard' : accountType === 'pelaku' ? '/usaha' : '/explore';
   return { ...safe, account_type: accountType, business_count: businessCount, landing };
@@ -40,13 +42,11 @@ router.post('/register', authLimiter, async (req, res) => {
   }
   try {
     const hash = await bcrypt.hash(password, 10);
-    const { rows } = await query(
-      'INSERT INTO users (name, phone, password, account_type) VALUES ($1, $2, $3, $4) RETURNING *',
-      [name, phone, hash, accountType]
-    );
-    res.status(201).json({ token: signToken(rows[0]), user: await profileOf(rows[0]) });
+    const [user] = await db.insert(users)
+      .values({ name, phone, password: hash, account_type: accountType }).returning();
+    res.status(201).json({ token: signToken(user), user: await profileOf(user) });
   } catch (err) {
-    if (err.code === '23505') return res.status(409).json({ message: 'Nomor HP sudah terdaftar' });
+    if (err.cause?.code === '23505') return res.status(409).json({ message: 'Nomor HP sudah terdaftar' });
     res.status(500).json({ message: 'Terjadi kesalahan server' });
   }
 });
@@ -58,8 +58,7 @@ router.post('/login', authLimiter, async (req, res) => {
     return res.status(400).json({ message: 'Nomor HP dan password wajib diisi' });
   }
   try {
-    const { rows } = await query('SELECT * FROM users WHERE phone = $1', [phone]);
-    const user = rows[0];
+    const [user] = await db.select().from(users).where(eq(users.phone, phone)).limit(1);
     const valid = user && (await bcrypt.compare(password, user.password));
     if (!valid) return res.status(401).json({ message: 'Nomor HP atau password salah' });
     if (user.suspended_at) return res.status(403).json({ message: 'Akun ditangguhkan' });
@@ -72,9 +71,9 @@ router.post('/login', authLimiter, async (req, res) => {
 // status terbaru akun (jenis akun, jumlah usaha, halaman tujuan) langsung dari DB
 router.get('/me', requireAuth, async (req, res) => {
   try {
-    const { rows } = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
-    if (!rows[0]) return res.status(404).json({ message: 'Akun tidak ditemukan' });
-    res.json(await profileOf(rows[0]));
+    const [user] = await db.select().from(users).where(eq(users.id, req.user.id));
+    if (!user) return res.status(404).json({ message: 'Akun tidak ditemukan' });
+    res.json(await profileOf(user));
   } catch {
     res.status(500).json({ message: 'Terjadi kesalahan server' });
   }

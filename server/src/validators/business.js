@@ -105,15 +105,6 @@ export function parseBusiness(body = {}) {
   };
 }
 
-// urutan kolom untuk INSERT/UPDATE; JSONB dikirim sebagai string JSON
-export const WRITABLE = [
-  'name', 'category', 'subcategory', 'description', 'established_year', 'phone', 'website', 'instagram',
-  'address', 'address_detail', 'latitude', 'longitude', 'open_hours', 'price_range', 'services', 'payments',
-  'amenities', 'menu', 'photos', 'photo_url', 'owner_id_doc',
-];
-const JSON_COLS = new Set(['address_detail', 'open_hours', 'price_range', 'services', 'payments', 'amenities', 'menu', 'photos']);
-export const toParams = (v) => WRITABLE.map((k) => (JSON_COLS.has(k) && v[k] != null ? JSON.stringify(v[k]) : v[k]));
-
 // kolom publik — owner_id_doc (KTP) sengaja tidak disertakan
 export const PUBLIC_COLUMNS = `id, owner_id, name, category, subcategory, description, established_year, photo_url, photos,
   phone, website, instagram, address, address_detail, latitude, longitude, open_hours, price_range, services,

@@ -5,17 +5,20 @@ Direktori dan promosi UMKM berbasis peta. React/Vite ada di `client/` dan API Ex
 ## Menjalankan lokal
 
 1. Siapkan Node.js 22.12+ dan database PostgreSQL kosong bernama `pesanlokal`.
-2. Salin `server/.env.example` ke `server/.env`. Isi koneksi PostgreSQL dan `JWT_SECRET` acak minimal 32 karakter.
+2. Buat `server/.env` dan isi koneksi PostgreSQL sesuai [panduan backend](server/README.md).
 3. Instal dependensi dan jalankan kedua aplikasi dari root repo.
 
 ```sh
 npm ci
 npm ci --prefix server
 npm ci --prefix client
+npm run env:init --prefix server
+# Isi DATABASE_URL di server/.env sebelum migrasi.
+npm run db:push --prefix server
 npm run dev
 ```
 
-Frontend berjalan di `http://localhost:5173` dan meneruskan `/api` ke Express di port 5000. Saat startup, API menjalankan skema dan penambahan kolom PostgreSQL dalam transaksi sebelum menerima request. Akun yang dibuat lewat formulir selalu mulai sebagai pengguna biasa. Operator database dapat memberi role `admin` pada akun admin yang sudah dibuat.
+Frontend berjalan di `http://localhost:5173` dan meneruskan `/api` ke Express di port 5000. Jalankan migrasi sebelum menyalakan API. Akun yang dibuat lewat formulir selalu mulai sebagai pengguna biasa. Operator database dapat memberi role `admin` pada akun admin yang sudah dibuat.
 
 ```sql
 UPDATE users SET role = 'admin' WHERE phone = '08…';

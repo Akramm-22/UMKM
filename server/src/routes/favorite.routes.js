@@ -1,5 +1,7 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { and, eq } from 'drizzle-orm';
+import { db, query } from '../db.js';
+import { favorites } from '../db/schema.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { validateId } from '../middlewares/id.middleware.js';
 import { PUBLIC_COLUMNS } from '../validators/business.js';
@@ -35,7 +37,7 @@ router.put('/:id', async (req, res) => {
 });
 
 router.delete('/:id', async (req, res) => {
-  await query('DELETE FROM favorites WHERE user_id = $1 AND business_id = $2', [req.user.id, req.params.id]);
+  await db.delete(favorites).where(and(eq(favorites.user_id, req.user.id), eq(favorites.business_id, Number(req.params.id))));
   res.status(204).end();
 });
 
