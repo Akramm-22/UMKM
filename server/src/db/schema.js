@@ -19,7 +19,23 @@ export const users = pgTable('users', {
   created_at: time('created_at').defaultNow(),
   account_type: varchar('account_type', { length: 10 }).notNull().default('konsumen'),
   suspended_at: time('suspended_at'),
-}, t => [unique('users_phone_key').on(t.phone)]).enableRLS();
+  email: varchar('email', { length: 254 }),
+  email_verified_at: time('email_verified_at'),
+  token_version: integer('token_version').notNull().default(0),
+}, t => [unique('users_phone_key').on(t.phone), unique('users_email_key').on(t.email)]).enableRLS();
+
+export const emailVerifications = pgTable('email_verifications', {
+  user_id: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  email: varchar('email', { length: 254 }).notNull().unique(),
+  purpose: varchar('purpose', { length: 20 }).notNull().default('signup'),
+  code_hash: text('code_hash').notNull(),
+  expires_at: time('expires_at').notNull(),
+  resend_available_at: time('resend_available_at').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+}, t => [
+  check('email_verifications_purpose_check', sql`${t.purpose} IN ('signup', 'email_change')`),
+  check('email_verifications_attempts_check', sql`${t.attempts} >= 0`),
+]).enableRLS();
 
 export const businesses = pgTable('businesses', {
   id: serial('id').primaryKey(),
@@ -55,6 +71,7 @@ export const businesses = pgTable('businesses', {
   is_open: boolean('is_open'),
   promo_until: time('promo_until'),
   suspended: boolean('suspended').notNull().default(false),
+  auto_hidden: boolean('auto_hidden').notNull().default(false),
 }, t => [
   foreignKey({ name: 'businesses_owner_id_fkey', columns: [t.owner_id], foreignColumns: [users.id] }).onDelete('cascade'),
   foreignKey({ name: 'businesses_reviewed_by_fkey', columns: [t.reviewed_by], foreignColumns: [users.id] }),
@@ -70,11 +87,17 @@ export const reviews = pgTable('reviews', {
   rating: integer('rating').notNull(),
   comment: text('comment'),
   created_at: time('created_at').defaultNow(),
+  moderation_status: varchar('moderation_status', { length: 20 }).notNull().default('published'),
+  moderated_by: integer('moderated_by').references(() => users.id, { onDelete: 'set null' }),
+  moderated_at: time('moderated_at'),
+  moderation_note: varchar('moderation_note', { length: 500 }),
 }, t => [
   foreignKey({ name: 'reviews_business_id_fkey', columns: [t.business_id], foreignColumns: [businesses.id] }).onDelete('cascade'),
   foreignKey({ name: 'reviews_user_id_fkey', columns: [t.user_id], foreignColumns: [users.id] }).onDelete('cascade'),
   unique('reviews_business_id_user_id_key').on(t.business_id, t.user_id),
   check('reviews_rating_check', sql`${t.rating} BETWEEN 1 AND 5`),
+  check('reviews_moderation_status_check', sql`${t.moderation_status} IN ('pending', 'published', 'rejected')`),
+  index('idx_reviews_moderation_created').on(t.moderation_status, t.created_at),
 ]).enableRLS();
 
 export const favorites = pgTable('favorites', {
@@ -113,3 +136,32 @@ export const businessMetrics = pgTable('business_metrics', {
   foreignKey({ name: 'business_metrics_business_id_fkey', columns: [t.business_id], foreignColumns: [businesses.id] }).onDelete('cascade'),
   primaryKey({ name: 'business_metrics_pkey', columns: [t.business_id, t.day] }),
 ]).enableRLS();
+
+export const platformSettings = pgTable('platform_settings', {
+  id: integer('id').primaryKey().default(1),
+  data: jsonb('data').notNull().default({}),
+  updated_by: integer('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updated_at: time('updated_at').notNull().defaultNow(),
+}, t => [check('platform_settings_singleton_check', sql`${t.id} = 1`)]).enableRLS();
+
+export const adminActivity = pgTable('admin_activity', {
+  id: serial('id').primaryKey(),
+  actor_id: integer('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  action: varchar('action', { length: 60 }).notNull(),
+  target_type: varchar('target_type', { length: 30 }).notNull(),
+  target_id: integer('target_id'),
+  detail: jsonb('detail').notNull().default({}),
+  created_at: time('created_at').notNull().defaultNow(),
+}, t => [index('idx_admin_activity_created').on(t.created_at, t.id)]).enableRLS();
+
+export const adminNotificationReads = pgTable('admin_notification_reads', {
+  user_id: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  event_key: varchar('event_key', { length: 80 }).notNull(),
+  read_at: time('read_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.user_id, t.event_key] })]).enableRLS();
+
+export const adminDigestDeliveries = pgTable('admin_digest_deliveries', {
+  user_id: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  day: date('day').notNull(),
+  delivered_at: time('delivered_at').notNull().defaultNow(),
+}, t => [primaryKey({ columns: [t.user_id, t.day] })]).enableRLS();

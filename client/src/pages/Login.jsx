@@ -115,6 +115,10 @@ export default function Login() {
       const u = await login(phone, password);
       navigate(u.landing ?? (u.role === 'admin' ? '/admin' : '/explore'), { replace: true });
     } catch (err) {
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED' && err.response.data.email) {
+        navigate('/register', { state: { verificationEmail: err.response.data.email } });
+        return;
+      }
       setError(err.response?.data?.message ?? 'Nomor HP atau password salah — coba akun uji di bawah');
     } finally {
       setLoading(false);
@@ -145,15 +149,15 @@ export default function Login() {
           <p className="text-navy-500 text-sm text-center mt-1.5">Silakan masuk ke akunmu</p>
 
           <form onSubmit={submit} className="mt-8 space-y-4">
-            <label htmlFor="login-phone" className="block text-xs font-bold text-navy-700">Nomor HP</label>
+            <label htmlFor="login-phone" className="block text-xs font-bold text-navy-700">Nomor HP atau email</label>
             <div className="flex items-center gap-3 bg-blue-50 border border-transparent focus-within:border-navy-600 focus-within:bg-white rounded-xl px-4 py-3.5 transition-colors">
               <Phone size={18} className="text-navy-500 shrink-0" />
               <input
                 id="login-phone"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="Nomor HP"
-                autoComplete="tel"
+                placeholder="Nomor HP atau email terdaftar"
+                autoComplete="username"
                 className="w-full outline-none text-navy-800 placeholder:text-navy-500/60 bg-transparent text-sm"
               />
             </div>

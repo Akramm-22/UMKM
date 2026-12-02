@@ -20,7 +20,7 @@ const image = (v) => {
   return v;
 };
 
-export function parseBusiness(body = {}) {
+export function parseBusiness(body = {}, { strict = true } = {}) {
   body = body && typeof body === 'object' ? body : {};
   const errors = [];
   const name = str(body.name, 80);
@@ -35,7 +35,7 @@ export function parseBusiness(body = {}) {
   if (!CATEGORIES.includes(category)) errors.push('Kategori tidak valid');
   if (!subcategory) errors.push('Jenis usaha wajib diisi');
   if (description.length < 30) errors.push('Deskripsi minimal 30 karakter');
-  if (!PHONE_RE.test(phone)) errors.push('Nomor telepon/WhatsApp tidak valid');
+  if ((strict || phone) && !PHONE_RE.test(phone)) errors.push('Nomor telepon/WhatsApp tidak valid');
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) errors.push('Titik lokasi tidak valid');
 
   const a = body.address_detail ?? {};
@@ -87,7 +87,7 @@ export function parseBusiness(body = {}) {
   } catch (err) {
     errors.push(err.message);
   }
-  if (photos && (!photos.front || !photos.interior)) errors.push('Foto tampak depan & kondisi tempat wajib diunggah');
+  if (strict && photos && (!photos.front || !photos.interior)) errors.push('Foto tampak depan & kondisi tempat wajib diunggah');
 
   const address = [
     address_detail.street, address_detail.rt_rw && `RT/RW ${address_detail.rt_rw}`,

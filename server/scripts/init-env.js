@@ -1,15 +1,4 @@
-import { randomBytes } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { envPath } from '../src/config.js';
+import { createEnv } from '../../scripts/env-files.mjs';
 
-const template = await readFile(new URL('../.env.example', import.meta.url), 'utf8');
-try {
-  await writeFile(envPath, template.replace(/^JWT_SECRET=$/m, `JWT_SECRET=${randomBytes(48).toString('hex')}`), {
-    flag: 'wx',
-    mode: 0o600,
-  });
-  console.log('server/.env dibuat. Isi DATABASE_URL dari Supabase.');
-} catch (error) {
-  if (error.code !== 'EEXIST') throw error;
-  console.log('server/.env sudah ada.');
-}
+const created = await createEnv(new URL('../.env.example', import.meta.url), new URL('../.env', import.meta.url), { jwt: true });
+console.log(created ? 'server/.env dibuat. Isi DATABASE_URL dan SMTP sesuai README.' : 'server/.env sudah ada; isinya dipertahankan.');
