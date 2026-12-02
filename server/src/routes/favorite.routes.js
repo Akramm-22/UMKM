@@ -13,7 +13,7 @@ router.param('id', validateId);
 router.get('/', async (req, res) => {
   const { rows } = await query(
     `SELECT ${PUBLIC_COLUMNS} FROM businesses
-     WHERE status = 'approved' AND id IN (SELECT business_id FROM favorites WHERE user_id = $1)
+     WHERE status = 'approved' AND NOT suspended AND NOT auto_hidden AND id IN (SELECT business_id FROM favorites WHERE user_id = $1)
      ORDER BY name, id`, [req.user.id]
   );
   res.json(rows);
@@ -22,13 +22,13 @@ router.get('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   const { rowCount } = await query(
     `INSERT INTO favorites (user_id, business_id)
-     SELECT $1, id FROM businesses WHERE id = $2 AND status = 'approved'
+     SELECT $1, id FROM businesses WHERE id = $2 AND status = 'approved' AND NOT suspended AND NOT auto_hidden
      ON CONFLICT DO NOTHING`, [req.user.id, req.params.id]
   );
   if (!rowCount) {
     const { rowCount: existing } = await query(
       `SELECT 1 FROM favorites JOIN businesses ON businesses.id = favorites.business_id
-       WHERE user_id = $1 AND business_id = $2 AND businesses.status = 'approved'`,
+       WHERE user_id = $1 AND business_id = $2 AND businesses.status = 'approved' AND NOT businesses.suspended AND NOT businesses.auto_hidden`,
       [req.user.id, req.params.id]
     );
     if (!existing) return res.status(404).json({ message: 'Usaha tidak ditemukan' });

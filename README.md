@@ -1,36 +1,67 @@
-# PesanLokal
+# PesanLokal / UMKM
 
-Direktori dan promosi UMKM berbasis peta. React/Vite ada di `client/` dan API Express/PostgreSQL ada di `server/`. Lihat [PRD PesanLokal](PRD-PesanLokal.md) untuk ruang lingkup produk.
+Direktori UMKM berbasis peta: React/Vite di `client/`, API Express di `server/`, dan PostgreSQL Supabase melalui Drizzle. Fork ini berada di [ptcpkl/UMKM](https://github.com/ptcpkl/UMKM).
 
-## Menjalankan lokal
+## Jalankan dari hasil clone
 
-1. Siapkan Node.js 22.12+ dan database PostgreSQL kosong bernama `pesanlokal`.
-2. Buat `server/.env` dan isi koneksi PostgreSQL sesuai [panduan backend](server/README.md).
-3. Instal dependensi dan jalankan kedua aplikasi dari root repo.
+Siapkan **Node.js minimal 22.12** (Node.js 24 juga dapat digunakan), npm, Git, satu database Supabase/PostgreSQL, dan layanan SMTP untuk mengirim OTP email. PostgreSQL lokal tidak perlu diinstal jika memakai Supabase.
 
-```sh
-npm ci
-npm ci --prefix server
-npm ci --prefix client
-npm run env:init --prefix server
-# Isi DATABASE_URL di server/.env sebelum migrasi.
+```powershell
+git clone https://github.com/ptcpkl/UMKM.git
+cd UMKM
+npm run install:all
+npm run env:init
+```
+
+Perintah tersebut memasang dependensi root, backend, dan frontend dari lockfile; lalu membuat **`server/.env` dan `client/.env`**. File `.env` yang sudah ada dipertahankan. Isi koneksi database serta SMTP di `server/.env` sebelum melanjutkan:
+
+```powershell
 npm run db:push --prefix server
+npm run email:check --prefix server
 npm run dev
 ```
 
-Frontend berjalan di `http://localhost:5173` dan meneruskan `/api` ke Express di port 5000. Jalankan migrasi sebelum menyalakan API. Akun yang dibuat lewat formulir selalu mulai sebagai pengguna biasa. Operator database dapat memberi role `admin` pada akun admin yang sudah dibuat.
+Buka **http://localhost:5173**. API berjalan di **http://localhost:5000/api**. `email:check` memeriksa koneksi dan autentikasi SMTP; pengiriman nyata diuji lewat pendaftaran dan OTP yang diterima di kotak masuk.
 
-```sql
-UPDATE users SET role = 'admin' WHERE phone = '08…';
+Panduan lengkap: **[SETUP.md](SETUP.md)** · [Backend](server/README.md) · [Kontrak API](server/API.md) · [Frontend](client/README.md).
+
+## Akun dan OTP
+
+Pendaftaran konsumen maupun pelaku usaha meminta nama, nomor HP, email, dan password. Server mengirim kode 6 digit; sesi login baru dibuat setelah kode benar. Halaman daftar menyediakan verifikasi, kirim ulang, hitung mundur, dan pemulihan jika pengiriman gagal. Login menerima nomor HP atau email. Akun belum terverifikasi diarahkan kembali ke langkah OTP.
+
+Akun demo tetap tersedia untuk melihat contoh tampilan. Akun demo dan data perangkat bukan akun/database produksi. Untuk mencoba alur sebenarnya, buat akun baru dengan email yang dapat menerima pesan.
+
+Supabase dipakai sebagai **database PostgreSQL**; autentikasi, JWT, dan OTP dikelola backend Express. Proyek ini tidak membutuhkan `SUPABASE_ANON_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` di frontend.
+
+## Cakupan backend
+
+- Pendaftaran, verifikasi/kirim ulang OTP, login, profil, perubahan password, dan sesi yang memeriksa status akun.
+- Data pengguna/peserta, daftar pengguna admin, dan penangguhan/pemulihan akun.
+- Tambah, ubah, hapus, dan kelola usaha; promo, jam operasional, foto, koordinat, serta antrean verifikasi.
+- Peta publik, pencarian usaha, favorit, peta komando admin, dan statistik aktivitas.
+- Ulasan, laporan konsumen, moderasi admin, dan dashboard statistik dari database.
+- Pengaturan admin, aturan moderasi, notifikasi, dan riwayat tindakan yang dijelaskan di [API.md](server/API.md).
+
+Perubahan antarmuka pada pekerjaan ini terbatas pada alur email/OTP daftar dan login serta konfigurasi startup. **API profil/pengaturan dan fitur backend baru lain tetap perlu dipanggil oleh frontend yang akan memakai fitur tersebut**; pengaturan admin lama pada UI masih menyimpan data perangkat. Kontrak dan batas fitur tercantum dalam dokumentasi API.
+
+## Error `@phosphor-icons/react`
+
+Paket ini sudah terdaftar di dependensi frontend. Hentikan Vite, lalu dari root repo jalankan:
+
+```powershell
+npm ci --prefix client
+npm run dev --prefix client
 ```
 
-## Verifikasi lokal
+`npm ci` di root saja hanya memasang dependensi root. Gunakan `npm run install:all` untuk memasang ketiga folder sekaligus. Tidak perlu membuat ulang project Vite atau memasang paket satu per satu.
 
-Jalankan tes dengan database PostgreSQL khusus pengujian. Tes membuat skema sementara dan menghapusnya setelah selesai.
+## Verifikasi pengembangan
 
-```sh
-TEST_DATABASE_URL=postgresql://postgres:change-me@localhost:5432/pesanlokal_test npm test --prefix server
-npm run build --prefix client
+```powershell
+npm run build
+# Gunakan database khusus tes, bukan database produksi.
+$env:TEST_DATABASE_URL = 'postgresql://postgres:password@localhost:5432/pesanlokal_test'
+npm test
 ```
 
-Mode demo memakai data perangkat. Akun biasa mengirim data ke API, termasuk pengajuan yang memerlukan tinjauan admin. Di produksi, arahkan `/api` ke Express dan gunakan origin frontend yang sesuai. Password tetap mengikuti alur UI saat ini. OTP dan pengelolaan kategori dinamis tercatat di PRD, tetapi belum tersedia di alur ini.
+Tes integrasi membuat skema sementara lalu menghapusnya setelah pengujian. Perintah tes memerlukan koneksi PostgreSQL khusus pengujian. Untuk menjalankan FE dan BE di terminal terpisah, lihat [SETUP.md](SETUP.md).

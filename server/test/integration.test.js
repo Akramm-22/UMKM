@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import pg from 'pg';
+import bcrypt from 'bcrypt';
 
 test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 }, async t => {
   assert.ok(process.env.TEST_DATABASE_URL, 'Set TEST_DATABASE_URL to a disposable PostgreSQL database');
@@ -22,15 +24,24 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
     await fixture.query(`DROP SCHEMA ${schema} CASCADE`);
     await fixture.end();
   });
+  // Upgrade an existing installation, then re-run the journalled migrations safely.
+  const baseline = await readFile(new URL('../drizzle/0000_baseline.sql', import.meta.url), 'utf8');
+  await pool.query(baseline);
+  const password = 'test-password-913';
+  const hash = await bcrypt.hash(password, 10);
+  await pool.query('INSERT INTO users (name, phone, password) VALUES ($1, $2, $3)', ['Legacy owner', '081234000001', hash]);
   await migrateDatabase(pool, schema);
   await migrateDatabase(pool, schema);
   const { rows: securedTables } = await pool.query(
     `SELECT relname FROM pg_class WHERE relnamespace = current_schema()::regnamespace
       AND relrowsecurity ORDER BY relname`
   );
-  assert.deepEqual(securedTables.map(row => row.relname), ['business_metrics', 'businesses', 'favorites', 'reports', 'reviews', 'users']);
+  assert.deepEqual(securedTables.map(row => row.relname), [
+    'admin_activity', 'admin_digest_deliveries', 'admin_notification_reads', 'business_metrics', 'businesses',
+    'email_verifications', 'favorites', 'platform_settings', 'reports', 'reviews', 'users',
+  ]);
   const { rows: [journal] } = await pool.query('SELECT COUNT(*)::int AS count FROM __drizzle_migrations');
-  assert.equal(journal.count, 1);
+  assert.equal(journal.count, 2);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => { server.close(); });
@@ -45,13 +56,16 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
     return data;
   }
 
-  const password = 'test-password-913';
-  const register = (name, phone) => api('/auth/register', 201, { method: 'POST', body: { name, phone, password } });
+  const fixtureAccount = async (name, phone) => {
+    await pool.query('INSERT INTO users (name, phone, password) VALUES ($1, $2, $3)', [name, phone, hash]);
+    return api('/auth/login', 200, { method: 'POST', body: { phone, password } });
+  };
   await api('/health', 200);
-  const owner = await register('Owner', '081234000001');
-  await api('/auth/register', 409, { method: 'POST', body: { name: 'Duplikat', phone: '081234000001', password } });
-  const buyer = await register('Buyer', '081234000002');
-  const operator = await register('Operator', '081234000003');
+  const owner = await api('/auth/login', 200, { method: 'POST', body: { phone: '081234000001', password } });
+  assert.equal(owner.user.name, 'Legacy owner', 'Migration preserves existing account data and login');
+  await api('/auth/register', 409, { method: 'POST', body: { name: 'Duplikat', phone: '081234000001', email: 'duplicate@example.test', password } });
+  const buyer = await fixtureAccount('Buyer', '081234000002');
+  const operator = await fixtureAccount('Operator', '081234000003');
   await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [operator.user.id]);
 
   const business = {
@@ -128,5 +142,7 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
   await api('/favorites', 403, { token: buyer.token });
   await api('/auth/login', 403, { method: 'POST', body: { phone: buyer.user.phone, password } });
   await api(`/admin/users/${buyer.user.id}/status`, 200, { method: 'PATCH', token: operator.token, body: { suspended: false } });
-  await api('/favorites', 200, { token: buyer.token });
+  await api('/favorites', 401, { token: buyer.token });
+  const restored = await api('/auth/login', 200, { method: 'POST', body: { phone: buyer.user.phone, password } });
+  await api('/favorites', 200, { token: restored.token });
 });
