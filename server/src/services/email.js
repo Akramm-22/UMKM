@@ -23,6 +23,14 @@ export async function sendEmail({ to, subject, text, html }) {
     });
     if (!info.accepted?.length || info.rejected?.length) throw new Error('SMTP menolak penerima.');
   } catch (error) {
+    console.error('[EMAIL DELIVERY FAILED]', {
+      code: error.code,
+      command: error.command,
+      responseCode: error.responseCode,
+      message: error.message,
+      response: error.response,
+    });
+
     throw new EmailDeliveryError(error);
   }
 }
