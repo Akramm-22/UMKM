@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean, check, date, doublePrecision, foreignKey, index, integer, jsonb, pgEnum,
-  pgTable, primaryKey, serial, text, timestamp, unique, varchar,
+  pgTable, primaryKey, serial, text, timestamp, unique, uniqueIndex, varchar,
 } from 'drizzle-orm/pg-core';
 
 const time = name => timestamp(name, { withTimezone: true });
@@ -22,7 +22,12 @@ export const users = pgTable('users', {
   email: varchar('email', { length: 254 }),
   email_verified_at: time('email_verified_at'),
   token_version: integer('token_version').notNull().default(0),
-}, t => [unique('users_phone_key').on(t.phone), unique('users_email_key').on(t.email)]).enableRLS();
+}, t => [
+  unique('users_phone_key').on(t.phone),
+  unique('users_email_key').on(t.email),
+  // PesanLokal punya tepat satu administrator; indeks ini menolak admin kedua di level database.
+  uniqueIndex('users_single_admin').on(t.role).where(sql`${t.role} = 'admin'`),
+]).enableRLS();
 
 export const emailVerifications = pgTable('email_verifications', {
   user_id: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),

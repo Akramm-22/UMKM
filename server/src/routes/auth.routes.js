@@ -9,6 +9,7 @@ import { businesses, emailVerifications, users } from '../db/schema.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { EmailDeliveryError, sendVerificationEmail } from '../services/email.js';
 import { createOtp, hashOtp, matchesOtp } from '../services/otp.js';
+import { PASSWORD_RULE, PHONE_PATTERN, normalizeEmail, validEmail, validPassword } from '../validators/account.js';
 
 const router = Router();
 const limiter = limit => rateLimit({
@@ -23,11 +24,6 @@ const ACCOUNT_TYPES = ['konsumen', 'pelaku'];
 const signToken = user => jwt.sign(
   { id: user.id, role: user.role, version: user.token_version ?? 0 }, jwtSecret(), { expiresIn: '7d' },
 );
-
-const normalizeEmail = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
-const validEmail = email => email.length <= 254 && email.split('@')[0].length <= 64
-  && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(email);
-const validPassword = password => typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password) <= 72;
 
 function authError(status, code, message, fields = {}) {
   return Object.assign(new Error(message), { status, code, fields });
@@ -110,7 +106,8 @@ export async function profileOf(user) {
     accountType = 'pelaku';
     await db.update(users).set({ account_type: 'pelaku' }).where(eq(users.id, user.id));
   }
-  const landing = user.role === 'admin' ? '/admin' : businessCount > 0 ? '/dashboard' : accountType === 'pelaku' ? '/usaha' : '/explore';
+  // pengguna selalu masuk ke beranda; pendaftaran usaha dimulai dari tombol "Daftarkan Usaha" di sana
+  const landing = user.role === 'admin' ? '/admin' : '/';
   return { ...safe, account_type: accountType, business_count: businessCount, landing };
 }
 
@@ -119,11 +116,12 @@ router.post('/register', authLimiter, async (req, res) => {
   const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const email = normalizeEmail(req.body?.email);
-  const accountType = ACCOUNT_TYPES.includes(req.body?.account_type) ? req.body.account_type : 'konsumen';
-  if (!name || name.length > 100 || !/^(?:\+?62|0)8\d{8,11}$/.test(phone) || !validEmail(email)) {
+  // Pendaftaran publik hanya untuk pelaku usaha; role/account_type dari klien diabaikan.
+  const accountType = 'pelaku';
+  if (!name || name.length > 100 || !PHONE_PATTERN.test(phone) || !validEmail(email)) {
     return res.status(400).json({ message: 'Nama, nomor HP, dan email yang valid wajib diisi' });
   }
-  if (!validPassword(password)) return res.status(400).json({ message: 'Password minimal 8 karakter dan maksimal 72 byte' });
+  if (!validPassword(password)) return res.status(400).json({ message: PASSWORD_RULE });
   try {
     const hash = await bcrypt.hash(password, 10);
     await pruneExpiredReservation(email);
@@ -291,7 +289,7 @@ router.post('/change-email', authLimiter, requireAuth, async (req, res) => {
 router.patch('/password', authLimiter, requireAuth, async (req, res) => {
   const { current_password: currentPassword, password } = req.body ?? {};
   if (!validPassword(password) || typeof currentPassword !== 'string' || !currentPassword || Buffer.byteLength(currentPassword) > 72) {
-    return res.status(400).json({ message: 'Isi password saat ini dan password baru minimal 8 karakter, maksimal 72 byte' });
+    return res.status(400).json({ message: `Isi password saat ini dan password baru. ${PASSWORD_RULE}.` });
   }
   try {
     const user = await db.transaction(async tx => {

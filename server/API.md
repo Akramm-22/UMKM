@@ -8,17 +8,17 @@ Data disimpan di PostgreSQL/Supabase melalui Express dan Drizzle. Supabase Auth/
 
 | Method dan path | Akses | Fungsi / body |
 | --- | --- | --- |
-| `POST /auth/register` | Publik, dibatasi | `{name, phone, email, password, account_type}`; jenis akun `konsumen` atau `pelaku`. Akun admin tidak dapat dibuat dari body. |
+| `POST /auth/register` | Publik, dibatasi | `{name, phone, email, password}`. Selalu membuat akun pelaku usaha (`role: user`, `account_type: pelaku`); field `role`/`account_type` dari klien diabaikan. |
 | `POST /auth/verify-otp` | Publik, dibatasi | `{email, otp}`; OTP harus string enam digit, termasuk nol di depan. |
 | `POST /auth/resend-otp` | Publik, dibatasi | `{email}`; cooldown dan batas percobaan berlaku. |
 | `POST /auth/login` | Publik, dibatasi | `{phone, password}` atau `{email, password}`. |
 | `GET /auth/me` | Login | Profil sendiri, jenis akun, jumlah usaha, dan halaman tujuan. |
-| `PATCH /auth/me` | Login | Subset `{name, phone, account_type}`. Mengubah nomor HP juga memerlukan `current_password`. |
+| `PATCH /auth/me` | Login | Subset `{name, phone, account_type}`. `account_type` hanya dapat bernilai `pelaku` (untuk akun lama). Mengubah nomor HP juga memerlukan `current_password`. |
 | `POST /auth/change-email` | Login, dibatasi | `{email, current_password}`. Email lama tetap aktif hingga email baru terverifikasi. |
 | `PATCH /auth/password` | Login, dibatasi | `{current_password, password}`. Mengembalikan sesi baru dan mencabut sesi lama. |
 | `POST /auth/logout` | Login | Mencabut semua sesi akun; HTTP 204. |
 
-`phone` menerima format Indonesia `08…`, `628…`, atau `+628…`; gunakan bentuk yang sama ketika login lewat nomor HP. Email dinormalisasi menjadi huruf kecil. Password minimal delapan karakter dan maksimal 72 byte. Endpoint profil tidak menerima `id`, `role`, `email`, atau hash password sebagai field yang dapat diperbarui.
+`phone` menerima format Indonesia `08…`, `628…`, atau `+628…`; gunakan bentuk yang sama ketika login lewat nomor HP. Email dinormalisasi menjadi huruf kecil. Password minimal delapan karakter, memuat huruf dan angka, dan maksimal 72 byte. Endpoint profil tidak menerima `id`, `role`, `email`, atau hash password sebagai field yang dapat diperbarui.
 
 ### Daftar → email → verifikasi
 
@@ -28,8 +28,7 @@ POST /api/auth/register
   "name": "Pemilik Usaha",
   "phone": "081234567890",
   "email": "pemilik@example.com",
-  "password": "password-unik-minimal-8-karakter",
-  "account_type": "pelaku"
+  "password": "password-unik-2026"
 }
 ```
 
@@ -76,20 +75,11 @@ Kode kesalahan yang perlu ditangani frontend:
 
 Token berlaku tujuh hari, tetapi middleware tetap membaca role dan status akun terbaru dari database. Perubahan password/email, logout, atau penangguhan akun mencabut token lama melalui `token_version`. Klaim role dari klien tidak menentukan hak admin.
 
-### Akun lama dan admin pertama
+### Akun lama dan admin
 
 Migrasi mempertahankan akun lama yang belum mempunyai email. Akun tersebut tetap dapat login lewat nomor HP/password, lalu mendaftarkan email dengan `/auth/change-email` dan `/auth/verify-otp`. Kewajiban OTP berlaku untuk akun baru. Jangan mengubah `email_verified_at` untuk melewati proses verifikasi pengguna.
 
-Buat akun admin melalui pendaftaran normal, verifikasi emailnya, lalu operator database menjalankan SQL di project yang benar:
-
-```sql
-UPDATE users
-SET role = 'admin', token_version = token_version + 1
-WHERE email = 'alamat-admin-yang-sudah-diverifikasi@example.com'
-  AND email_verified_at IS NOT NULL;
-```
-
-Login kembali untuk memperoleh profil admin. Tidak ada password admin bawaan.
+Aplikasi memiliki **tepat satu admin**, dibuat oleh `npm run db:seed-admin` (juga otomatis setelah `npm run db:migrate` bila `ADMIN_EMAIL` diisi) dari `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, dan `ADMIN_PASSWORD` di `server/.env`. Seeder idempoten: bila admin sudah ada, tidak ada akun baru dan password tidak ditimpa. Indeks unik parsial `users_single_admin` membuat database menolak admin kedua. Admin login lewat `POST /auth/login` seperti pengguna lain; tidak ada password admin bawaan di kode. Akun admin tidak dapat mendaftarkan usaha (`POST /businesses` → 403).
 
 ## 2. Usaha, daftar usaha, dan data peta
 
@@ -203,9 +193,9 @@ Penerima hanya admin aktif yang alamat emailnya sudah terverifikasi. Ringkasan b
 
 Halaman daftar sekarang mempunyai email, input OTP, kirim ulang, dan pemulihan akun belum diverifikasi. Login menerima email atau nomor HP. Formulir usaha, peta, daftar pengguna, ulasan/laporan, dan banyak fitur admin sebelumnya sudah memanggil API.
 
-Perubahan antarmuka pada pekerjaan ini dibatasi pada email/OTP dan konfigurasi instalasi. **Layar pengaturan admin/riwayat verifikasi lama masih menggunakan penyimpanan lokal**, dan belum ada layar edit profil. Endpoint baru di atas siap dipakai oleh integrasi frontend berikutnya. Toggle lokal tersebut belum mengubah pengaturan backend sampai frontend memanggil `PATCH /admin/settings`. Akun demo/data pemasaran tetap dipisahkan dari akun API nyata.
+**Layar pengaturan admin/riwayat verifikasi masih menyimpan preferensi tampilan di perangkat**, dan belum ada layar edit profil. Toggle lokal tersebut belum mengubah pengaturan backend sampai frontend memanggil `PATCH /admin/settings`. Aplikasi tidak memiliki akun demo maupun data usaha contoh; frontend selalu memakai API ini.
 
-Tes backend membutuhkan `TEST_DATABASE_URL` PostgreSQL khusus pengujian. Setiap suite membuat dan menghapus skema acak. Cakupan: upgrade baseline tanpa kehilangan akun, migrasi idempoten/RLS, daftar→SMTP lokal→OTP→login, kegagalan SMTP, kode salah/kedaluwarsa/pakai ulang, akses antarperan, CRUD usaha, rating/favorit/laporan, pengaturan/moderasi, pembatasan profil, notifikasi, serta ringkasan admin melalui SMTP lokal. Tidak ada email ke inbox eksternal dalam tes otomatis.
+Tes backend membutuhkan `TEST_DATABASE_URL` PostgreSQL khusus pengujian. Setiap suite membuat dan menghapus skema acak. Cakupan: upgrade baseline tanpa kehilangan akun, migrasi idempoten/RLS, seeder satu admin (idempoten, hash, penolakan admin kedua), daftar→SMTP lokal→OTP→login, kegagalan SMTP, kode salah/kedaluwarsa/pakai ulang, akses antarperan, CRUD usaha, rating/favorit/laporan, pengaturan/moderasi, pembatasan profil, notifikasi, serta ringkasan admin melalui SMTP lokal. Tidak ada email ke inbox eksternal dalam tes otomatis.
 
 ```powershell
 $env:TEST_DATABASE_URL = 'postgresql://postgres:PASSWORD@localhost:5432/pesanlokal_test'

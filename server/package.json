@@ -12,7 +12,8 @@
     "email:digest": "node scripts/send-admin-digest.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.js",
-    "db:push": "npm run db:migrate"
+    "db:push": "npm run db:migrate",
+    "db:seed-admin": "node scripts/seed-admin.js"
   },
   "keywords": [],
   "author": "",

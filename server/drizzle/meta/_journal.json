@@ -15,6 +15,13 @@
       "when": 1796203152212,
       "tag": "0001_backend_email_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796279623328,
+      "tag": "0002_single_admin",
+      "breakpoints": true
     }
   ]
 }

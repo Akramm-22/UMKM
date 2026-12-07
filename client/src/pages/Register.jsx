@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { MapPin, Phone, Mail, Lock, User, Eye, EyeOff, ArrowRight, ArrowLeft, Check, CircleAlert, ShieldCheck, Store } from 'lucide-react';
+import { Phone, Mail, Lock, User, Eye, EyeOff, ArrowRight, ArrowLeft, Check, CircleAlert, ShieldCheck, Store } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { AuthSidePanel } from './Login.jsx';
-import BackButton from '../components/BackButton.jsx';
+import AuthShell from '../components/auth/AuthShell.jsx';
 
+// aturan sama dengan server/src/validators/account.js
 const validators = {
-  name: (v) => (v.trim().length < 3 ? 'Nama minimal 3 huruf' : null),
-  phone: (v) => (!/^08\d{8,11}$/.test(v.trim()) ? 'Gunakan format 08xxxxxxxxxx (10–13 digit)' : null),
+  name: (v) => (v.trim().length < 3 ? 'Nama minimal 3 huruf' : v.trim().length > 100 ? 'Nama maksimal 100 karakter' : null),
+  phone: (v) => (!/^(?:\+?62|0)8\d{8,11}$/.test(v.trim()) ? 'Gunakan format 08xxxxxxxxxx atau 628xxxxxxxxx' : null),
   email: (v) => (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) || v.trim().length > 254 ? 'Isi alamat email yang valid' : null),
-  password: (v) => (v.length < 8 ? 'Password minimal 8 karakter' : null),
+  password: (v) => (v.length < 8 ? 'Password minimal 8 karakter'
+    : !/\p{L}/u.test(v) || !/\d/.test(v) ? 'Password harus memuat huruf dan angka'
+      : new TextEncoder().encode(v).length > 72 ? 'Password terlalu panjang (maks. 72 byte)' : null),
   confirm: (v, f) => (v !== f.password ? 'Password tidak sama' : null),
 };
 
@@ -30,12 +32,12 @@ function Field({ label, error, valid, children }) {
     <div>
       <label className="block text-xs font-bold text-navy-700 mb-1.5">{label}</label>
       <div
-        className={`flex items-center gap-3 border rounded-xl px-4 py-3 transition-colors ${
+        className={`flex items-center gap-3 border rounded-2xl px-4 h-[3.4rem] bg-white transition-[border-color,box-shadow] duration-300 ${
           error
-            ? 'bg-danger/5 border-danger'
+            ? 'border-danger shadow-[0_0_0_4px_rgba(224,82,82,.12)]'
             : valid
-              ? 'bg-blue-50 border-success/60'
-              : 'bg-blue-50 border-transparent focus-within:border-navy-600 focus-within:bg-white'
+              ? 'border-success/60'
+              : 'border-blue-200 focus-within:border-navy-700 focus-within:shadow-[0_0_0_4px_rgba(15,30,61,.08)]'
         }`}
       >
         {children}
@@ -84,7 +86,7 @@ export default function Register() {
   const location = useLocation();
   const [pending, setPending] = useState(() => restorePending(location.state?.verificationEmail));
   const [step, setStep] = useState(() => restorePending(location.state?.verificationEmail) ? 2 : 0);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', password: '', confirm: '', accountType: 'konsumen' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', password: '', confirm: '' });
   const [touched, setTouched] = useState({});
   const [agree, setAgree] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -145,7 +147,7 @@ export default function Register() {
     if (!stepValid || !agree || loading || registerRetryIn > 0) return;
     setLoading(true);
     try {
-      const data = await register(form.name, form.phone, form.password, form.accountType, form.email.trim().toLowerCase());
+      const data = await register(form.name.trim(), form.phone.trim(), form.password, form.email.trim().toLowerCase());
       beginVerification(data);
     } catch (err) {
       const data = err.response?.data;
@@ -170,8 +172,9 @@ export default function Register() {
     try {
       const user = await verifyOtp(pending.email, otp);
       rememberPending(null);
-      navigate(user.landing ?? '/explore', { replace: true });
+      navigate(user.landing ?? '/', { replace: true });
     } catch (err) {
+      if (err.response?.data?.code === 'OTP_EXPIRED') setOtp('');
       setServerError(err.response?.data?.message ?? 'Verifikasi belum berhasil. Periksa koneksi lalu coba lagi.');
     } finally {
       setLoading(false);
@@ -201,35 +204,24 @@ export default function Register() {
   const score = pwScore(form.password);
 
   return (
-    <div className="h-screen overflow-hidden bg-blue-100 bg-dots flex items-center justify-center p-4 font-body">
-      <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="w-full max-w-5xl h-full max-h-[760px] bg-white rounded-[2rem] shadow-2xl shadow-navy-800/15 grid lg:grid-cols-2 overflow-hidden"
-      >
-        <AuthSidePanel
-          title="Usahamu layak ditemukan tetangga."
-          subtitle="Daftar 10 menit, diverifikasi admin ≤ 24 jam, tayang di peta — gratis selamanya untuk UMKM mikro."
-        />
-
-        {/* form kanan */}
-        <div className="p-8 sm:p-10 flex flex-col justify-center overflow-y-auto no-scrollbar">
-          <BackButton
-            fallback="/login"
-            variant="ghost"
-            onClick={step === 1 ? () => setStep(0) : undefined}
-            className="self-start -ml-2 -mt-2 mb-2"
-          />
-          <Link to="/" className="flex items-center justify-center gap-2 font-heading font-extrabold text-xl text-navy-800">
-            <span className="bg-navy-800 text-yellow-500 p-2 rounded-full"><MapPin size={18} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
-          </Link>
-          <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-navy-800 text-center mt-4">{step === 2 ? 'Verifikasi Email' : 'Buat Akun Baru'}</h1>
-          <p className="text-navy-500 text-sm text-center mt-1.5">{step === 2 ? 'Selesaikan verifikasi untuk mengaktifkan akunmu' : 'Satu akun untuk mencari & mendaftarkan usaha'}</p>
+    <AuthShell
+      title="Satu akun untuk"
+      accent="semua yang lokal."
+      subtitle="Buat akun, verifikasi email, lalu masuk. Setelah itu kamu bisa mendaftarkan usaha kapan saja dari beranda."
+    >
+          {step === 1 && (
+            <button type="button" onClick={() => setStep(0)} className="mb-4 inline-flex items-center gap-1.5 text-xs font-bold text-navy-500 hover:text-navy-800">
+              <ArrowLeft size={14} /> Kembali ke data diri
+            </button>
+          )}
+          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-navy-500">
+            <span className="w-6 h-px bg-navy-500" /> {step === 2 ? 'Langkah terakhir' : 'Daftar akun'}
+          </p>
+          <h1 className="font-heading font-extrabold text-3xl sm:text-[2.15rem] leading-tight tracking-tight text-navy-800 mt-3">{step === 2 ? 'Verifikasi Email' : 'Buat Akun Baru'}</h1>
+          <p className="text-navy-500 text-sm mt-2">{step === 2 ? 'Selesaikan verifikasi untuk mengaktifkan akunmu' : 'Buat akun PesanLokal dengan email yang aktif'}</p>
 
           {/* indikator langkah */}
-          <div className="flex flex-wrap items-center gap-2 mt-6 max-w-sm mx-auto w-full">
+          <div className="flex flex-wrap items-center gap-2 mt-6 w-full">
             {STEPS.map((s, i) => (
               <div key={s} className="flex items-center gap-2 flex-1 last:flex-none">
                 <div className="flex items-center gap-2 shrink-0">
@@ -267,33 +259,9 @@ export default function Register() {
                   className="space-y-4"
                 >
                   {correctingEmail && <p role="status" className="text-xs text-navy-700 bg-blue-50 rounded-xl px-3 py-2.5">Perbaiki email, lalu gunakan nama, nomor HP, dan password pendaftaran yang sama. Jika halaman tadi dimuat ulang, isi kembali data tersebut.</p>}
-                  <div>
-                    <p className="block text-xs font-bold text-navy-700 mb-1.5">Daftar sebagai</p>
-                    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Jenis akun">
-                      {[
-                        { k: 'konsumen', icon: User, t: 'Konsumen', d: 'Cari usaha sekitar' },
-                        { k: 'pelaku', icon: Store, t: 'Pelaku Usaha', d: 'Daftarkan usahaku' },
-                      ].map((o) => {
-                        const on = form.accountType === o.k;
-                        return (
-                          <button
-                            key={o.k}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            onClick={() => setForm((f) => ({ ...f, accountType: o.k }))}
-                            className={`flex items-center gap-2.5 text-left rounded-xl px-3 py-2.5 border transition-colors ${on ? 'border-navy-800 bg-navy-800 text-blue-50' : 'border-blue-200 hover:border-navy-600 text-navy-700'}`}
-                          >
-                            <o.icon size={17} className={on ? 'text-yellow-500' : 'text-navy-500'} />
-                            <span className="leading-tight">
-                              <span className="block text-xs font-bold">{o.t}</span>
-                              <span className={`block text-[10px] ${on ? 'text-blue-300' : 'text-navy-500'}`}>{o.d}</span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <p className="flex items-center gap-2 text-xs font-semibold text-navy-700 bg-yellow-500/15 rounded-xl px-3 py-2.5">
+                    <Store size={15} className="text-yellow-600 shrink-0" /> Pendaftaran akun pengguna. Akun aktif setelah email diverifikasi; usaha didaftarkan terpisah setelah masuk.
+                  </p>
                   <Field label="Nama Lengkap" error={showErr('name')} valid={validOf('name')}>
                     <User size={17} className="text-navy-500 shrink-0" />
                     <input
@@ -357,7 +325,7 @@ export default function Register() {
                         value={form.password}
                         onChange={set('password')}
                         onBlur={touch('password')}
-                        placeholder="Min. 8 karakter"
+                        placeholder="Min. 8 karakter, huruf & angka"
                         autoComplete="new-password"
                         className="w-full outline-none text-navy-800 placeholder:text-navy-500/50 bg-transparent text-sm"
                       />
@@ -406,7 +374,7 @@ export default function Register() {
                       {agree && <Check size={11} strokeWidth={3.5} />}
                     </button>
                     <span className="text-[11px] text-navy-500 leading-relaxed" onClick={() => setAgree((v) => !v)}>
-                      Saya setuju dengan <span className="font-bold text-navy-800">Syarat & Ketentuan</span> dan data usaha saya ditinjau admin sebelum tayang.
+                      Saya setuju dengan <span className="font-bold text-navy-800">Syarat & Ketentuan</span> dan <span className="font-bold text-navy-800">Kebijakan Privasi</span> PesanLokal.
                     </span>
                   </label>
 
@@ -488,12 +456,10 @@ export default function Register() {
             </AnimatePresence>
           </form>
 
-          <p className="text-sm text-navy-500 text-center mt-6">
+          <p className="text-sm text-navy-500 text-center mt-7">
             Sudah punya akun?{' '}
-            <Link to="/login" className="font-bold text-navy-800 hover:text-yellow-600 transition-colors">Masuk</Link>
+            <Link to="/login" className="link-sweep font-bold text-navy-800">Masuk</Link>
           </p>
-        </div>
-      </motion.div>
-    </div>
+    </AuthShell>
   );
 }

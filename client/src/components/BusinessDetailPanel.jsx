@@ -9,10 +9,11 @@ import {
   ArrowUp, RotateCcw, Tag, Info, UtensilsCrossed, ShoppingBag, Truck, Store, LogIn,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { REPORT_REASONS, fetchReviews, submitReview, submitReport, hasOpenLocalReport } from '../lib/feedback.js';
+import { REPORT_REASONS, fetchReviews, submitReview, submitReport } from '../lib/feedback.js';
 import { fetchRoute, fmtDistance, fmtDuration, arrivalTime } from '../lib/routing.js';
-import { weeklyHours, openStatus, todayKey, distanceKm, toggleFavorite, formatRupiah } from '../lib/place.js';
+import { weeklyHours, openStatus, todayKey, distanceKm, formatRupiah } from '../lib/place.js';
 import { PAYMENT_OPTIONS, AMENITY_OPTIONS, labelOf } from '../lib/businessForm.js';
+import { icon } from 'leaflet';
 
 export const ROUTE_MODES = [
   { key: 'driving', label: 'Mobil', icon: Car },
@@ -111,9 +112,9 @@ const stepIcon = (s) => {
 };
 
 export default function BusinessDetailPanel({
-  biz, category, userPos, hasPreciseLocation, local, search, onSearch,
+  biz, category, userPos, hasPreciseLocation, search, onSearch,
   route, routing, routeError, routeMode, onRouteMode, onRoute, onClearRoute, onClose, onNearby, onLocate,
-  isSaved, onSaveFavorite, onFavoritesChange, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
+  isSaved, onSaveFavorite, startInDirections = false, onPickAlt, onStartNav, focusStep, onFocusStep, onViewChange,
 }) {
   const { user } = useAuth();
   const [view, setView] = useState(startInDirections ? 'directions' : 'place');
@@ -144,21 +145,25 @@ export default function BusinessDetailPanel({
     setForm({ rating: 0, comment: '' });
     setReviewState({ sending: false, error: '', done: false });
     setReport({ reason: '', detail: '' });
-    setReportState({ sending: false, error: '', done: user ? hasOpenLocalReport(biz.id, user.id) : false });
+    setReportState({ sending: false, error: '', done: false });
     setLoadingReviews(true);
-    fetchReviews(biz, { local }).then((list) => {
+    fetchReviews(biz).then((list) => {
       if (!alive) return;
       setReviews(list);
       setLoadingReviews(false);
+    }).catch(() => {
+      if (!alive) return;
+      setReviews([]);
+      setLoadingReviews(false);
     });
     return () => { alive = false; };
-  }, [biz, local, user, startInDirections]);
+  }, [biz, user, startInDirections]);
 
   useEffect(() => {
-    if (!local) recordBusinessActivity(biz.id, 'view');
-  }, [biz.id, local]);
+    recordBusinessActivity(biz.id, 'view');
+  }, [biz.id]);
 
-  const trackContact = () => { if (!local) recordBusinessActivity(biz.id, 'contact'); };
+  const trackContact = () => recordBusinessActivity(biz.id, 'contact');
 
   // estimasi waktu per moda untuk ikon di tampilan petunjuk arah, seperti Google Maps
   useEffect(() => {
@@ -190,10 +195,9 @@ export default function BusinessDetailPanel({
     setTimeout(() => setToast(null), 2600);
   };
 
-  const baseCount = Number(biz.reviews) || 0;
-  const baseRating = Number(biz.rating) || 0;
-  const totalCount = baseCount + reviews.length;
-  const avg = totalCount ? (baseRating * baseCount + reviews.reduce((s, r) => s + r.rating, 0)) / totalCount : 0;
+  // ringkasan dari daftar ulasan yang dimuat; sebelum termuat pakai agregat dari server
+  const totalCount = loadingReviews ? Number(biz.reviews) || 0 : reviews.length;
+  const avg = loadingReviews ? Number(biz.rating) || 0 : reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : null;
 
   const week = weeklyHours(biz.open_hours);
@@ -210,7 +214,7 @@ export default function BusinessDetailPanel({
 
   const gmapsPlace = `https://www.google.com/maps/search/?api=1&query=${biz.latitude},${biz.longitude}`;
   const gmapsDir = `https://www.google.com/maps/dir/?api=1&origin=${userPos[0]},${userPos[1]}&destination=${biz.latitude},${biz.longitude}&travelmode=${googleTravelMode(routeMode)}`;
-  const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}${local ? '&demo=1' : ''}`;
+  const shareUrl = `${window.location.origin}/explore?usaha=${biz.id}`;
   const shareText = `${biz.name}${biz.address ? ` — ${biz.address}` : ''}`;
 
   const copy = async (text, msg) => {
@@ -227,12 +231,7 @@ export default function BusinessDetailPanel({
     if (saving) return;
     setSaving(true);
     try {
-      if (local || user.demo) {
-        toggleFavorite(user.id, biz.id);
-        onFavoritesChange?.();
-      } else {
-        await onSaveFavorite(biz, !saved);
-      }
+      await onSaveFavorite(biz, !saved);
       flash(saved ? 'Dihapus dari favorit' : 'Disimpan ke favoritmu');
     } catch {
       flash('Favorit gagal diperbarui. Coba lagi.');
@@ -265,7 +264,7 @@ export default function BusinessDetailPanel({
     if (!form.rating) return setReviewState({ sending: false, error: 'Pilih jumlah bintang dulu.', done: false });
     setReviewState({ sending: true, error: '', done: false });
     try {
-      const savedReview = await submitReview(biz, user, form, { local: local || user.demo });
+      const savedReview = await submitReview(biz, user, form);
       setReviews((list) => [savedReview, ...list.filter((r) => r.user_id !== user.id)]);
       setReviewState({ sending: false, error: '', done: true });
       setForm({ rating: 0, comment: '' });
@@ -282,7 +281,7 @@ export default function BusinessDetailPanel({
     }
     setReportState({ sending: true, error: '', done: false });
     try {
-      await submitReport(biz, user, report, { local: local || user.demo });
+      await submitReport(biz, user, report);
       setReportState({ sending: false, error: '', done: true });
     } catch (err) {
       setReportState({ sending: false, error: err.response?.data?.message ?? 'Laporan gagal dikirim. Coba lagi.', done: false });

@@ -126,7 +126,7 @@ test('email OTP uses SMTP, expires, limits guesses, consumes once, and revokes s
   const session = await concurrent.find(r => r.status === 200).json();
   assert.ok(session.token);
   assert.equal(session.user.email_verified, true);
-  assert.equal(session.user.landing, '/usaha');
+  assert.equal(session.user.landing, '/');
   assert.equal(session.user.password, undefined);
   await api('/auth/verify-otp', 400, { body: { email, otp: resentCode } });
   await api('/auth/me', 200, { method: 'GET', token: session.token });
@@ -194,7 +194,7 @@ test('email OTP uses SMTP, expires, limits guesses, consumes once, and revokes s
   await api('/auth/register', 201, { body: { name: 'Original pending name', phone: typoPhone, email: typoEmail, password } });
   const typoCode = codeFor(typoEmail);
   const { rows: [beforeRecovery] } = await pool.query('SELECT * FROM users WHERE phone=$1', [typoPhone]);
-  await api('/auth/register', 409, { body: { name: 'Attacker', phone: typoPhone, email: correctEmail, password: 'different-password' } });
+  await api('/auth/register', 409, { body: { name: 'Attacker', phone: typoPhone, email: correctEmail, password: 'different-password-42' } });
   assert.equal((await pool.query('SELECT email FROM users WHERE id=$1', [beforeRecovery.id])).rows[0].email, typoEmail);
   await api('/auth/register', 429, { body: { name: 'New form name', phone: typoPhone, email: correctEmail, password } });
   await pool.query("UPDATE email_verifications SET resend_available_at=NOW()-INTERVAL '1 second' WHERE user_id=$1", [beforeRecovery.id]);

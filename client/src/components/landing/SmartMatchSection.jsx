@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import SectionTag from './SectionTag.jsx';
 import { findMatches, currentOrigin, localCandidates, rankBusinesses, cleanPrefs, DEFAULT_ORIGIN } from '../../lib/matching.js';
-import { KINDS, kindOf, fmtDistance } from '../../lib/demoPlaces.js';
+import { KINDS, kindOf, fmtDistance } from '../../lib/placeCards.js';
 import { getFavorites, toggleFavorite } from '../../lib/place.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 

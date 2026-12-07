@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, color } from 'motion/react';
 import {
   IconContext, MapPin, SquaresFour as LayoutGrid, Crosshair as Radar, ShieldCheck, Buildings as Building2, WarningOctagon as TriangleAlert,
   SlidersHorizontal, MagnifyingGlass as Search, Bell, Star, Check, X, CaretRight as ChevronRight, Megaphone,
@@ -15,10 +15,10 @@ import DecisionResult from '../components/DecisionResult.jsx';
 import AdminUsers from '../components/admin/AdminUsers.jsx';
 import AdminOverview from '../components/admin/AdminOverview.jsx';
 import {
-  demoSubmission, demoDecision, localSubmissions, apiSubmissions, saveDecision, verificationLog, reasonText, waitedHours, fmtWaited,
+  apiSubmissions, saveDecision, verificationLog, reasonText, waitedHours, fmtWaited,
 } from '../lib/verification.js';
 import { fetchAdminBusinesses, setBusinessVisibility } from '../lib/businessApi.js';
-import { fetchReports, resolveReport, reasonLabel, fetchLocalReviews, fetchAdminReviews, removeReview } from '../lib/feedback.js';
+import { fetchReports, resolveReport, reasonLabel, fetchAdminReviews, removeReview } from '../lib/feedback.js';
 
 const timeAgo = (iso) => {
   const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -26,22 +26,6 @@ const timeAgo = (iso) => {
   if (m < 1440) return `${Math.round(m / 60)} jam lalu`;
   return `${Math.round(m / 1440)} hari lalu`;
 };
-
-// satu sumber data untuk semua halaman panel
-const BIZ_INIT = [
-  { id: 1, name: 'Warung Nasi Bu Siti', owner: 'Siti Aminah', cat: 'Kuliner', status: 'approved', rating: 4.8, views: 1240, joined: 'Mei 2026' },
-  { id: 2, name: 'Kopi Kampung Senja', owner: 'Dimas P.', cat: 'Kuliner', status: 'pending', waited: '2 jam', dist: '1.2 km' },
-  { id: 3, name: 'Laundry Kilat 24', owner: 'Ratna S.', cat: 'Jasa', status: 'pending', waited: '5 jam', dist: '0.8 km' },
-  { id: 4, name: 'Toko Sembako Berkah', owner: 'H. Mahmud', cat: 'Toko', status: 'approved', rating: 4.7, views: 890, joined: 'Jun 2026' },
-  { id: 5, name: 'Sate Ayam Bang Jali', owner: 'Jali', cat: 'Kuliner', status: 'reported', rating: 4.9, views: 2100, joined: 'Apr 2026', reason: 'Jam buka tidak sesuai kenyataan — tutup pukul 21.00, tertulis 23.00.', reporter: 'Laporan konsumen · 3 jam lalu' },
-  { id: 6, name: 'Pangkas Rambut Mandiri', owner: 'Ujang', cat: 'Jasa', status: 'pending', waited: '9 jam', dist: '1.6 km' },
-  { id: 7, name: 'Kue Basah Bu Imas', owner: 'Imas K.', cat: 'Kuliner', status: 'pending', waited: '14 jam', dist: '0.5 km' },
-  { id: 8, name: 'Jahit Rapi Teh Euis', owner: 'Euis', cat: 'Jasa', status: 'approved', rating: 4.6, views: 410, joined: 'Agu 2026' },
-].map((b) => {
-  if (b.status !== 'pending') return b;
-  const decided = demoDecision(b.id);
-  return { ...b, status: decided?.status ?? 'pending', source: 'demo', submission: demoSubmission(b.id) };
-});
 
 const STATUS_META = {
   approved: { label: 'Tayang', cls: 'bg-success/10 text-success', color: '#2E9E6B', icon: BadgeCheck },
@@ -55,14 +39,6 @@ const CAT_META = {
   Jasa: { icon: Wrench, color: '#4A90D9' },
   Toko: { icon: Basket, color: '#2E9E6B' },
 };
-
-const ACTIVITIES = [
-  { icon: BadgeCheck, color: 'text-success bg-success/10', text: 'Warung Nasi Bu Siti disetujui', time: '5 mnt lalu' },
-  { icon: Store, color: 'text-info bg-info/10', text: 'Pendaftaran baru: Kue Basah Bu Imas', time: '1 jam lalu' },
-  { icon: Flag, color: 'text-danger bg-danger/10', text: 'Sate Ayam Bang Jali dilaporkan (info jam buka)', time: '3 jam lalu' },
-  { icon: Megaphone, color: 'text-yellow-600 bg-yellow-500/15', text: 'Promo baru: Diskon 10% — Warung Nasi Bu Siti', time: '6 jam lalu' },
-  { icon: Users, color: 'text-navy-600 bg-blue-200/70', text: '31 pengguna baru hari ini', time: '8 jam lalu' },
-];
 
 const SETTINGS_KEY = 'pl_admin_settings';
 const SLA_HOURS = 24;
@@ -135,8 +111,7 @@ function SettingSection({ icon: Icon, title, sub, delay, children }) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [view, setView] = useState('ringkasan');
-  const demo = Boolean(user?.demo);
-  const [biz, setBiz] = useState(() => demo ? BIZ_INIT : []);
+  const [biz, setBiz] = useState([]);
   const [error, setError] = useState('');
   const [decided, setDecided] = useState({ approved: 0, rejected: 0 });
   const [query, setQuery] = useState('');
@@ -157,10 +132,6 @@ export default function AdminDashboard() {
   const [statsKey, setStatsKey] = useState(0);
 
   const loadBusinesses = useCallback(async () => {
-    if (demo) {
-      setBiz([...BIZ_INIT, ...localSubmissions()]);
-      return;
-    }
     try {
       const [rows, pendingRows] = await Promise.all([fetchAdminBusinesses(), apiSubmissions()]);
       const pendingById = new Map(pendingRows.map(row => [row.apiId, row]));
@@ -175,32 +146,21 @@ export default function AdminDashboard() {
     } catch {
       setError('Daftar usaha gagal dimuat.');
     }
-  }, [demo]);
+  }, []);
 
   useEffect(() => { loadBusinesses(); }, [loadBusinesses]);
 
   const loadFeedback = useCallback(async () => {
     try {
-      const [nextReports, nextReviews] = await Promise.all([
-        fetchReports({ demo }),
-        demo ? fetchLocalReviews() : fetchAdminReviews(),
-      ]);
+      const [nextReports, nextReviews] = await Promise.all([fetchReports(), fetchAdminReviews()]);
       setReports(nextReports);
       setReviews(nextReviews);
     } catch {
       setError('Laporan atau ulasan gagal dimuat.');
     }
-  }, [demo]);
+  }, []);
 
-  useEffect(() => {
-    loadFeedback();
-    if (!demo) return;
-    const onStorage = e => {
-      if (e.key === 'pl_local_reports' || e.key === 'pl_local_reviews') loadFeedback();
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, [demo, loadFeedback]);
+  useEffect(() => { loadFeedback(); }, [loadFeedback]);
 
   const openReports = reports.filter((r) => r.status === 'open');
   const activityFeed = [
@@ -211,7 +171,6 @@ export default function AdminDashboard() {
       time: timeAgo(r.created_at),
       key: `report-${r.id}`,
     })),
-    ...(demo ? ACTIVITIES : []),
   ];
 
   const actOnReport = async (r, status, suspend = false) => {
@@ -219,8 +178,7 @@ export default function AdminDashboard() {
     try {
       const updated = await resolveReport(r, { status, suspend, note: notes[r.id] ?? '' });
       setReports((list) => list.map((x) => (x.id === r.id ? updated : x)));
-      if (!demo) await loadBusinesses();
-      else if (suspend) setBiz(list => list.map(b => b.name === r.business_name ? { ...b, status: 'rejected' } : b));
+      await loadBusinesses();
       setStatsKey(n => n + 1);
     } catch (err) {
       setError(err.response?.data?.message ?? 'Keputusan laporan gagal disimpan.');
@@ -242,7 +200,6 @@ export default function AdminDashboard() {
   const pending = biz
     .filter((b) => b.status === 'pending')
     .sort((a, b) => new Date(a.submission?.submitted_at ?? 0) - new Date(b.submission?.submitted_at ?? 0));
-  const reported = biz.filter((b) => b.status === 'reported');
   const reviewing = pending.find((b) => b.id === reviewId) ?? null;
 
   const setStatus = (id, status, isDecision = false) => {
@@ -252,10 +209,6 @@ export default function AdminDashboard() {
 
   const changeVisibility = async (business, suspended) => {
     setError('');
-    if (business.source !== 'api') {
-      setStatus(business.id, suspended ? 'rejected' : 'approved');
-      return;
-    }
     try {
       const updated = await setBusinessVisibility(business.apiId, suspended);
       setBiz(list => list.map(b => b.id === business.id ? { ...b, status: updated.status, suspended: updated.suspended } : b));
@@ -290,8 +243,8 @@ export default function AdminDashboard() {
     { key: 'peta', icon: Radar, label: 'Peta Komando', to: '/admin/peta' },
     { key: 'verifikasi', icon: ShieldCheck, label: 'Verifikasi', badge: pending.length },
     { key: 'usaha', icon: Building2, label: 'Daftar Usaha' },
-    { key: 'laporan', icon: TriangleAlert, label: 'Laporan', badge: openReports.length + (demo ? reported.length : 0) },
-    ...(!demo ? [{ key: 'pengguna', icon: Users, label: 'Pengguna' }] : []),
+    { key: 'laporan', icon: TriangleAlert, label: 'Laporan', badge: openReports.length },
+    { key: 'pengguna', icon: Users, label: 'Pengguna' },
     { key: 'pengaturan', icon: SlidersHorizontal, label: 'Pengaturan' },
   ];
 
@@ -299,7 +252,7 @@ export default function AdminDashboard() {
     ringkasan: { h: `${greet}, ${user?.name?.split(' ')[0] ?? 'Admin'}`, p: 'Pantau kesehatan ekosistem UMKM-mu — semua angka dihitung dari data sistem.' },
     verifikasi: { h: 'Verifikasi Pendaftaran', p: `${pending.length} usaha menunggu tinjauanmu — jaga SLA ≤ ${settings.sla} jam.` },
     usaha: { h: 'Daftar Usaha', p: `${biz.length} usaha terdaftar di wilayahmu.` },
-    laporan: { h: 'Laporan & Ulasan', p: openReports.length + (demo ? reported.length : 0) ? `${openReports.length + (demo ? reported.length : 0)} laporan butuh tindak lanjut.` : 'Tidak ada laporan aktif.' },
+    laporan: { h: 'Laporan & Ulasan', p: openReports.length ? `${openReports.length} laporan butuh tindak lanjut.` : 'Tidak ada laporan aktif.' },
     pengguna: { h: 'Kelola Pengguna', p: 'Tinjau status akun dan tangguhkan atau pulihkan akses.' },
     pengaturan: { h: 'Pengaturan Panel', p: 'Atur verifikasi, moderasi, dan notifikasi sesuai kebutuhanmu.' },
   };
@@ -343,6 +296,7 @@ export default function AdminDashboard() {
         </div>
         <motion.button
           whileTap={{ scale: 0.95 }}
+          data-cursor="Tinjau"
           onClick={() => setReviewId(b.id)}
           disabled={!sub}
           className="ml-auto flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 disabled:opacity-50 text-blue-50 text-[11px] font-bold px-3.5 py-2 rounded-lg transition-colors"
@@ -361,7 +315,7 @@ export default function AdminDashboard() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-base text-blue-50">
             <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={14} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
+            <span>PesanLokal<span className="text-yellow-500">.</span></span>
           </Link>
           <span className="text-[9px] font-bold uppercase tracking-widest text-navy-500 mt-0.5">Admin</span>
           <ProfileMenu className="ml-auto" logoutTo="/login" />
@@ -461,7 +415,7 @@ export default function AdminDashboard() {
             {user && <Avatar user={user} size={36} />}
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-blue-50 truncate">{user?.name ?? 'Admin Demo'}</p>
+                <p className="text-xs font-bold text-blue-50 truncate">{user?.name ?? 'Administrator'}</p>
                 <p className="text-[10px] text-navy-500">Administrator</p>
               </div>
             )}
@@ -745,7 +699,7 @@ export default function AdminDashboard() {
                                 <EyeOff size={13} /> Tangguhkan
                               </button>
                             )}
-                            {b.status === 'rejected' && (demo || b.suspended) && (
+                            {b.status === 'rejected' && b.suspended && (
                               <button onClick={() => changeVisibility(b, false)} className="flex items-center gap-1.5 text-[11px] font-bold text-navy-600 bg-white hover:text-success border border-blue-200 hover:border-success hover:bg-success/5 px-3 py-1.5 rounded-lg transition-colors">
                                 <RotateCcw size={13} /> Pulihkan
                               </button>
@@ -916,40 +870,6 @@ export default function AdminDashboard() {
                       )}
                     </div>
                   </motion.div>
-
-                  {/* usaha berstatus dilaporkan */}
-                  {demo && reported.length > 0 && (
-                    <motion.div {...rise(0.15)} className="bg-white border border-blue-200 rounded-2xl overflow-hidden">
-                      <p className="font-heading font-bold text-sm flex items-center gap-2 px-4 sm:px-5 py-3.5 border-b border-blue-100">
-                        <TriangleAlert size={15} className="text-danger" /> Usaha Berstatus Dilaporkan
-                        <span className="font-data text-[11px] font-bold text-navy-500 bg-blue-100 px-1.5 py-0.5 rounded-md">{reported.length}</span>
-                      </p>
-                      <div className="divide-y divide-blue-100">
-                        <AnimatePresence>
-                          {reported.filter(() => demo).map((b) => (
-                            <motion.div key={b.id} layout exit={{ opacity: 0, x: 40 }} className="p-4 sm:px-5">
-                              <div className="flex items-start gap-3">
-                                <span className="shrink-0 w-10 h-10 rounded-xl bg-danger/10 text-danger font-heading font-extrabold flex items-center justify-center">{b.name.slice(0, 1)}</span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-heading font-bold">{b.name}</p>
-                                  <p className="text-[11px] text-navy-500 mt-0.5">{b.owner} · {b.cat} · {b.reporter}</p>
-                                  <blockquote className="text-xs text-navy-700 bg-blue-50 border-l-2 border-danger/50 rounded-r-lg px-3 py-2 mt-2.5 leading-relaxed">“{b.reason}”</blockquote>
-                                  <div className="flex flex-wrap justify-end gap-2 mt-3">
-                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => changeVisibility(b, true)} className="flex items-center gap-1.5 bg-white border border-blue-200 hover:border-danger hover:text-danger text-navy-600 text-[11px] font-bold px-3.5 py-2 rounded-lg transition-colors">
-                                      <EyeOff size={13} /> Tangguhkan Usaha
-                                    </motion.button>
-                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => changeVisibility(b, false)} className="flex items-center gap-1.5 bg-success hover:brightness-110 text-white text-[11px] font-bold px-3.5 py-2 rounded-lg transition-all">
-                                      <Check size={13} /> Abaikan Laporan
-                                    </motion.button>
-                                  </div>
-                                </div>
-                              </div>
-                            </motion.div>
-                          ))}
-                        </AnimatePresence>
-                      </div>
-                    </motion.div>
-                  )}
                 </div>
 
                 {/* moderasi ulasan konsumen */}
@@ -992,7 +912,7 @@ export default function AdminDashboard() {
           })()}
 
           {/* ═══ PENGATURAN ═══ */}
-          {view === 'pengguna' && !demo && <AdminUsers />}
+          {view === 'pengguna' && <AdminUsers />}
           {view === 'pengaturan' && (() => {
             const set = (patch) => setSettings((s) => ({ ...s, ...patch }));
             const flip = (k) => set({ [k]: !settings[k] });

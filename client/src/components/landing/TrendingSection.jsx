@@ -1,15 +1,13 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { scrollReveal } from '../../lib/scrollReveal.js';
 import {
   LayoutGrid, UtensilsCrossed, ChefHat, CupSoda, Cookie, Store, Wrench, Tag, Clock,
   Heart, Star, MapPin, ArrowRight, Flame, TrendingUp, Navigation, RotateCcw, SearchX,
 } from 'lucide-react';
-import { DEMO_BUSINESSES, toCard } from '../../lib/demoPlaces.js';
-import { approvedPlaces } from '../../lib/verification.js';
-import { suspendedLocalIds } from '../../lib/feedback.js';
-import { getFavorites, toggleFavorite } from '../../lib/place.js';
+import { fetchNearbyPlaces, toCard } from '../../lib/placeCards.js';
+import { fetchFavorites, saveFavorite } from '../../lib/businessApi.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import SectionTag from './SectionTag.jsx';
 
@@ -23,14 +21,16 @@ const KIND_FILTERS = [
   { key: 'jasa', label: 'Jasa', icon: Wrench, test: (b) => b.kind === 'jasa' },
 ];
 
+const score = (b) => (b.rating ?? 0) * b.reviews;
+
 const SORTS = [
-  { key: 'popular', label: 'Terpopuler', icon: Flame, fn: (a, b) => b.reviews * b.rating - a.reviews * a.rating },
-  { key: 'rating', label: 'Rating', icon: Star, fn: (a, b) => b.rating - a.rating || b.reviews - a.reviews },
+  { key: 'popular', label: 'Terpopuler', icon: Flame, fn: (a, b) => score(b) - score(a) },
+  { key: 'rating', label: 'Rating', icon: Star, fn: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviews - a.reviews },
   { key: 'near', label: 'Terdekat', icon: Navigation, fn: (a, b) => a.km - b.km },
 ];
 
 const KIND_TONE = {
-  makanan: 'bg-orange-100 text-orange-700',
+  makanan: 'bg-orange-100 text-orange-700 ',
   minuman: 'bg-amber-100 text-amber-800',
   jajanan: 'bg-pink-100 text-pink-700',
   toko: 'bg-emerald-100 text-emerald-700',
@@ -38,13 +38,6 @@ const KIND_TONE = {
 };
 
 const PAGE = 5;
-
-function loadCards() {
-  const hidden = suspendedLocalIds();
-  return [...DEMO_BUSINESSES, ...approvedPlaces()]
-    .filter((b) => !hidden.has(b.id) && b.photo)
-    .map((b) => toCard(b));
-}
 
 function Chip({ active, onClick, icon: Icon, label, count, tone = 'navy' }) {
   return (
@@ -80,14 +73,30 @@ function Chip({ active, onClick, icon: Icon, label, count, tone = 'navy' }) {
 
 export default function TrendingSection({ onSelect }) {
   const { user } = useAuth();
-  const favKey = user?.id ?? 'guest';
-  const [cards] = useState(loadCards);
+  const navigate = useNavigate();
+  const [cards, setCards] = useState([]);
+  const [loadState, setLoadState] = useState('loading');
   const [kind, setKind] = useState('all');
   const [promoOnly, setPromoOnly] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
   const [sort, setSort] = useState('popular');
   const [expanded, setExpanded] = useState(false);
-  const [favs, setFavs] = useState(() => getFavorites(favKey));
+  const [favs, setFavs] = useState([]);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchNearbyPlaces(undefined, undefined, ctrl.signal)
+      .then((list) => { setCards(list.map((b) => toCard(b))); setLoadState('ready'); })
+      .catch(() => { if (!ctrl.signal.aborted) setLoadState('error'); });
+    return () => ctrl.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!user || user.role === 'admin') { setFavs([]); return undefined; }
+    const ctrl = new AbortController();
+    fetchFavorites(ctrl.signal).then((list) => setFavs(list.map((p) => p.id))).catch(() => {});
+    return () => ctrl.abort();
+  }, [user]);
 
   // toggle promo/buka diterapkan dulu agar angka di tombol kategori jujur
   const base = useMemo(
@@ -108,7 +117,17 @@ export default function TrendingSection({ onSelect }) {
   const reset = () => { setKind('all'); setPromoOnly(false); setOpenOnly(false); };
   const pick = (fn) => { fn(); setExpanded(false); };
 
-  const toggleFav = (id) => setFavs(toggleFavorite(favKey, id));
+  // favorit disimpan di database; tamu diarahkan login lebih dulu
+  const toggleFav = async (id) => {
+    if (!user) { navigate('/login'); return; }
+    const next = !favs.includes(id);
+    setFavs((f) => (next ? [...f, id] : f.filter((x) => x !== id)));
+    try {
+      await saveFavorite(id, next);
+    } catch {
+      setFavs((f) => (next ? f.filter((x) => x !== id) : [...f, id]));
+    }
+  };
 
   const kindLabel = KIND_FILTERS.find((f) => f.key === kind).label;
 
@@ -191,12 +210,15 @@ export default function TrendingSection({ onSelect }) {
                 onClick={() => onSelect(b)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(b); } }}
                 tabIndex={0}
+                data-cursor="Lihat"
                 aria-label={`Lihat detail ${b.name}`}
                 className="group bg-white rounded-3xl overflow-hidden border border-blue-200 hover:border-transparent shadow-sm hover:shadow-2xl hover:shadow-navy-800/15 transition-[border-color,box-shadow] duration-300 cursor-pointer focus-visible:rounded-3xl"
               >
                 <div className="relative h-44">
-                  <div className="absolute inset-0 overflow-hidden">
-                    <img src={b.img} alt={b.name} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                  <div className="absolute inset-0 overflow-hidden bg-blue-100">
+                    {b.img
+                      ? <img src={b.img} alt={b.name} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" />
+                      : <span className="w-full h-full flex items-center justify-center text-navy-500"><Store size={36} /></span>}
                     <div className="absolute inset-0 bg-gradient-to-t from-navy-900/40 to-transparent" aria-hidden="true" />
                   </div>
                   <div className="absolute top-3.5 left-3.5 flex flex-col items-start gap-1.5">
@@ -222,7 +244,7 @@ export default function TrendingSection({ onSelect }) {
                     <Heart size={15} className={favs.includes(b.id) ? 'text-danger fill-danger' : 'text-navy-700'} />
                   </button>
                   <span className="absolute -bottom-3.5 right-4 bg-white text-navy-800 text-xs font-extrabold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
-                    <Star size={12} className="text-yellow-500 fill-yellow-500" /> {b.rating ?? '–'}
+                    <Star size={12} className="text-yellow-500 fill-yellow-500" /> {b.rating != null ? b.rating.toFixed(1) : '–'}
                     <span className="text-navy-500 font-semibold">({b.reviews})</span>
                   </span>
                 </div>
@@ -258,11 +280,17 @@ export default function TrendingSection({ onSelect }) {
                 className="sm:col-span-2 flex flex-col items-center justify-center text-center gap-3 bg-white border border-dashed border-blue-300 rounded-3xl p-10"
               >
                 <span className="w-14 h-14 rounded-full bg-blue-100 text-navy-500 flex items-center justify-center"><SearchX size={24} /></span>
-                <p className="font-heading font-extrabold">Belum ada yang cocok</p>
-                <p className="text-sm text-navy-500 max-w-xs">Coba kategori lain atau matikan filter promo/buka sekarang.</p>
-                <button type="button" onClick={reset} className="mt-1 flex items-center gap-1.5 bg-navy-800 text-blue-50 text-sm font-bold px-5 py-2.5 rounded-full hover:bg-navy-700 transition-colors">
-                  <RotateCcw size={14} /> Reset filter
-                </button>
+                <p className="font-heading font-extrabold">
+                  {loadState === 'loading' ? 'Memuat usaha…' : loadState === 'error' ? 'Daftar usaha belum bisa dimuat' : filtered ? 'Belum ada yang cocok' : 'Belum ada usaha yang tayang'}
+                </p>
+                <p className="text-sm text-navy-500 max-w-xs">
+                  {loadState === 'error' ? 'Periksa koneksi lalu muat ulang halaman.' : filtered ? 'Coba kategori lain atau matikan filter promo/buka sekarang.' : 'Usaha akan muncul di sini setelah diverifikasi admin.'}
+                </p>
+                {filtered && (
+                  <button type="button" onClick={reset} className="mt-1 flex items-center gap-1.5 bg-navy-800 text-blue-50 text-sm font-bold px-5 py-2.5 rounded-full hover:bg-navy-700 transition-colors">
+                    <RotateCcw size={14} /> Reset filter
+                  </button>
+                )}
               </motion.div>
             )}
 
@@ -278,8 +306,8 @@ export default function TrendingSection({ onSelect }) {
                   <MapPin size={24} />
                 </span>
                 <div className="relative">
-                  <p className="font-heading font-extrabold text-xl text-blue-50">172+ usaha lainnya</p>
-                  <p className="text-sm text-blue-300 mt-1">menunggumu di peta</p>
+                  <p className="font-heading font-extrabold text-xl text-blue-50">Jelajahi semua usaha</p>
+                  <p className="text-sm text-blue-300 mt-1">yang sudah terverifikasi di peta</p>
                 </div>
                 <span className="relative flex items-center gap-2 bg-yellow-500 text-navy-800 text-sm font-heading font-bold px-6 py-3 rounded-full">
                   Buka Peta Penuh <ArrowRight size={15} />

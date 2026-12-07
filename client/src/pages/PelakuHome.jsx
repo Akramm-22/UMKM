@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import ProfileMenu from '../components/ProfileMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useMagnetic, useScrollChoreography } from '../lib/gsap.js';
 
 const rise = (delay = 0) => ({
   initial: { opacity: 0, y: 18 },
@@ -48,6 +49,9 @@ const FAQ = [
 export default function PelakuHome() {
   const { user, refreshProfile } = useAuth();
   const [count, setCount] = useState(null);
+  const rootRef = useRef(null);
+  const ctaRef = useMagnetic(0.25);
+  useScrollChoreography(rootRef);
 
   // jumlah usaha diambil ulang dari server, bukan dari sesi tersimpan
   useEffect(() => {
@@ -59,13 +63,13 @@ export default function PelakuHome() {
   const cta = owns ? { to: '/dashboard', label: 'Dashboard', Icon: LayoutGrid } : { to: '/daftar-usaha', label: 'Daftar Usaha', Icon: Plus };
 
   return (
-    <div className="min-h-screen bg-blue-50 font-body text-navy-800">
+    <div ref={rootRef} className="min-h-screen bg-blue-50 font-body text-navy-800">
       {/* header */}
       <header className="sticky top-0 z-40 bg-navy-800 text-blue-50">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center gap-4">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg">
             <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={16} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
+            <span>PesanLokal<span className="text-yellow-500">.</span></span>
           </Link>
           <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-navy-500">Pelaku Usaha</span>
           <nav className="ml-auto flex items-center gap-1.5 sm:gap-3 text-sm font-semibold text-blue-300">
@@ -97,10 +101,12 @@ export default function PelakuHome() {
               Bawa usahamu ke <span className="relative inline-block">peta warga<span className="absolute left-0 right-0 bottom-1 h-3 bg-yellow-500/50 -z-10 rounded" /></span> sekitar.
             </h1>
             <p className="text-navy-500 mt-4 max-w-lg leading-relaxed">
-              Akunmu sudah siap sebagai Pelaku Usaha. Langkah berikutnya: daftarkan usaha pertamamu. Setelah diverifikasi admin, usahamu tampil di peta dan bisa kamu kelola dari dashboard.
+              {owns
+                ? `Kamu sudah mengelola ${count} usaha. Tambahkan usaha lain kapan saja, atau buka dashboard untuk memantau status, promo, dan ulasan.`
+                : 'Akunmu sudah siap sebagai Pelaku Usaha. Langkah berikutnya: daftarkan usaha pertamamu. Setelah diverifikasi admin, usahamu tampil di peta dan bisa kamu kelola dari dashboard.'}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-7">
-              <Link to={cta.to} className="group inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 text-navy-900 font-heading font-bold pl-3 pr-5 py-3.5 rounded-2xl shadow-xl shadow-yellow-500/30 active:translate-y-px transition-colors">
+              <Link ref={ctaRef} to={cta.to} className="group inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 text-navy-900 font-heading font-bold pl-3 pr-5 py-3.5 rounded-2xl shadow-xl shadow-yellow-500/30 active:translate-y-px transition-colors">
                 <span className="w-8 h-8 rounded-xl bg-navy-900 text-yellow-400 flex items-center justify-center transition-transform group-hover:rotate-90"><cta.Icon size={17} strokeWidth={3} /></span>
                 {cta.label}
               </Link>
@@ -156,7 +162,7 @@ export default function PelakuHome() {
       <section id="alur" className="max-w-6xl mx-auto px-5 py-10 grid lg:grid-cols-12 gap-5 items-start scroll-mt-20">
         <motion.div {...rise()} className="lg:col-span-7 bg-white border border-blue-200 rounded-3xl p-6">
           <p className="text-[11px] font-bold uppercase tracking-widest text-navy-500">Alur pendaftaran</p>
-          <h2 className="font-heading font-extrabold text-xl mt-1">4 langkah sampai usahamu tayang</h2>
+          <h2 data-split className="font-heading font-extrabold text-xl mt-1">4 langkah sampai usahamu tayang</h2>
           <ol className="mt-6 grid sm:grid-cols-2 gap-4">
             {STEPS.map((s, i) => (
               <motion.li key={s.t} {...rise(i * 0.07)} className="relative bg-blue-50 rounded-2xl p-4">
@@ -173,8 +179,8 @@ export default function PelakuHome() {
           <div className="pointer-events-none absolute inset-0 bg-contour-dark opacity-60" aria-hidden="true" />
           <div className="relative">
             <p className="text-[11px] font-bold uppercase tracking-widest text-yellow-400">Siapkan dulu</p>
-            <h2 className="font-heading font-extrabold text-xl text-white mt-1">Yang perlu disiapkan</h2>
-            <ul className="mt-5 space-y-3">
+            <h2 data-split className="font-heading font-extrabold text-xl text-white mt-1">Yang perlu disiapkan</h2>
+            <ul data-reveal="left" data-reveal-stagger className="mt-5 space-y-3">
               {CHECKLIST.map((c) => (
                 <li key={c.t} className="flex items-center gap-3 text-sm">
                   <span className="w-8 h-8 shrink-0 rounded-lg bg-white/10 flex items-center justify-center"><c.icon size={15} className="text-yellow-400" /></span>
@@ -183,7 +189,7 @@ export default function PelakuHome() {
                 </li>
               ))}
             </ul>
-            <Link to={cta.to} className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-sm font-heading font-bold py-3 rounded-xl transition-colors">
+            <Link to={cta.to} data-magnetic className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-sm font-heading font-bold py-3 rounded-xl transition-colors">
               <cta.Icon size={16} strokeWidth={3} /> {cta.label}
             </Link>
           </div>
@@ -192,7 +198,7 @@ export default function PelakuHome() {
 
       {/* FAQ */}
       <section className="max-w-3xl mx-auto px-5 pb-28 sm:pb-16">
-        <h2 className="font-heading font-extrabold text-xl text-center">Pertanyaan umum</h2>
+        <h2 data-split className="font-heading font-extrabold text-xl text-center">Pertanyaan umum</h2>
         <div className="mt-5 space-y-3">
           {FAQ.map((f, i) => (
             <motion.details key={f.q} {...rise(i * 0.05)} className="group bg-white border border-blue-200 rounded-2xl px-5 py-4 open:shadow-md transition-shadow">

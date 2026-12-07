@@ -41,7 +41,7 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
     'email_verifications', 'favorites', 'platform_settings', 'reports', 'reviews', 'users',
   ]);
   const { rows: [journal] } = await pool.query('SELECT COUNT(*)::int AS count FROM __drizzle_migrations');
-  assert.equal(journal.count, 2);
+  assert.equal(journal.count, 3);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => { server.close(); });
@@ -78,11 +78,14 @@ test('PesanLokal core workflows use PostgreSQL across roles', { timeout: 25_000 
     owner_id_doc: 'data:image/png;base64,YQ==',
   };
 
+  const unverified = await api('/businesses', 403, { method: 'POST', token: owner.token, body: business });
+  assert.equal(unverified.code, 'EMAIL_NOT_VERIFIED', 'Business registration requires a verified email');
+  await pool.query("UPDATE users SET email = 'legacy.owner@example.test', email_verified_at = NOW() WHERE id = $1", [owner.user.id]);
   const created = await api('/businesses', 201, { method: 'POST', token: owner.token, body: business });
   const path = `/businesses/${created.id}`;
   const statusPath = `/admin${path}/status`;
   assert.equal(created.status, 'pending');
-  assert.equal((await api('/auth/me', 200, { token: owner.token })).landing, '/dashboard');
+  assert.equal((await api('/auth/me', 200, { token: owner.token })).landing, '/');
   await api(path, 404);
   await api(`${path}/reviews`, 404, { method: 'POST', token: buyer.token, body: { rating: 5 } });
   await api(`/favorites/${created.id}`, 404, { method: 'PUT', token: buyer.token });

@@ -1,26 +1,7 @@
-// data usaha milik pelaku usaha: API (akun nyata) atau penyimpanan perangkat (mode demo)
+// data usaha milik pelaku usaha — selalu dari API (database)
 import axios from 'axios';
-import { DEMO_BUSINESSES } from './demoPlaces.js';
 import { reasonText } from './verification.js';
-
-const LOCAL_KEY = 'pl_demo_businesses';
-const OPS_KEY = 'pl_owner_ops';
-const REVIEWS_KEY = 'pl_local_reviews';
-// akun demo "Bu Siti" memiliki satu usaha contoh yang sudah tayang
-const DEMO_SEED_OWNER = 'Bu Siti (Demo)';
-
-const read = (key, fallback = []) => {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
-  } catch {
-    return fallback;
-  }
-};
-const write = (key, v) => localStorage.setItem(key, JSON.stringify(v));
-const authHeader = () => {
-  const token = localStorage.getItem('pl_token');
-  return token ? { Authorization: `Bearer ${token}` } : null;
-};
+import { authHeader } from '../context/AuthContext.jsx';
 
 export const CATEGORY_META = {
   kuliner: { label: 'Kuliner', emoji: '🍜', color: '#F2771A' },
@@ -70,94 +51,26 @@ const fromApi = (r) => ({
   updated_at: r.updated_at ?? r.created_at,
 });
 
-const fromLocal = (r) => ({
-  ...base(r),
-  key: `local-${r.id}`,
-  id: `local-${r.id}`,
-  editId: r.id,
-  source: 'local',
-  status: r.status ?? 'pending',
-  promo: r.promo ?? null,
-  is_open: r.is_open ?? null,
-  rating: null,
-  review_count: 0,
-  open_reports: 0,
-  review: r.review ?? null,
-  created_at: r.submitted_at ?? new Date(r.id).toISOString(),
-  reviewed_at: r.review?.at ?? null,
-  updated_at: r.ops_at ?? r.review?.at ?? r.submitted_at,
-});
-
-function demoSeed() {
-  const d = DEMO_BUSINESSES.find((b) => b.id === 1);
-  const ops = read(OPS_KEY, {})[`demo-${d.id}`] ?? {};
-  return {
-    ...base(d),
-    key: `demo-${d.id}`,
-    id: d.id,
-    editId: null,
-    source: 'demo',
-    status: 'approved',
-    promo: 'promo' in ops ? ops.promo : d.promo,
-    is_open: 'is_open' in ops ? ops.is_open : d.is_open,
-    rating: d.rating,
-    review_count: d.reviews,
-    open_reports: 0,
-    review: null,
-    created_at: '2026-05-04T08:00:00.000Z',
-    reviewed_at: '2026-05-04T13:20:00.000Z',
-    updated_at: ops.at ?? '2026-05-04T13:20:00.000Z',
-  };
-}
-
-// jumlah usaha akun demo (data perangkat) — dasar halaman tujuan saat server tidak tersambung
-export const demoBusinessCount = (user) =>
-  read(LOCAL_KEY).filter((s) => s.owner === user.name).length + (user.name === DEMO_SEED_OWNER ? 1 : 0);
-
 export async function fetchMyBusinesses(user) {
   if (!user) return [];
-  const local = user.demo ? read(LOCAL_KEY).filter((s) => s.owner === user.name).map(fromLocal) : [];
-  const headers = authHeader();
-  let api = [];
-  if (headers && !user.demo) {
-    const { data } = await axios.get('/api/businesses/mine', { headers });
-    api = data.map(fromApi);
-  }
-  const seed = user.demo && user.name === DEMO_SEED_OWNER ? [demoSeed()] : [];
-  return [...api, ...local, ...seed].sort((a, b) => new Date(b.updated_at ?? 0) - new Date(a.updated_at ?? 0));
+  const { data } = await axios.get('/api/businesses/mine', { headers: authHeader() });
+  return data.map(fromApi).sort((a, b) => new Date(b.updated_at ?? 0) - new Date(a.updated_at ?? 0));
 }
 
 // promo & status buka: info harian, tidak perlu verifikasi ulang
 export async function updateOps(biz, patch) {
-  const next = { ...patch };
-  if (biz.source === 'api') {
-    const { data } = await axios.patch(`/api/businesses/${biz.id}/ops`, next, { headers: authHeader() });
-    return { ...biz, ...data };
-  } else if (biz.source === 'local') {
-    const at = new Date().toISOString();
-    write(LOCAL_KEY, read(LOCAL_KEY).map((s) => (s.id === biz.editId ? { ...s, ...next, ops_at: at } : s)));
-  } else {
-    const saved = read(OPS_KEY, {});
-    write(OPS_KEY, { ...saved, [biz.key]: { ...saved[biz.key], ...next, at: new Date().toISOString() } });
-  }
-  return { ...biz, ...next };
+  const { data } = await axios.patch(`/api/businesses/${biz.id}/ops`, patch, { headers: authHeader() });
+  return { ...biz, ...data };
 }
 
 export async function removeBusiness(biz) {
-  if (biz.source === 'api') await axios.delete(`/api/businesses/${biz.id}`, { headers: authHeader() });
-  else if (biz.source === 'local') write(LOCAL_KEY, read(LOCAL_KEY).filter((s) => s.id !== biz.editId));
-  else throw new Error('Usaha contoh tidak dapat dihapus');
+  await axios.delete(`/api/businesses/${biz.id}`, { headers: authHeader() });
 }
 
 // ulasan untuk semua usaha milik pengguna
 export async function fetchOwnerReviews(list) {
-  const local = read(REVIEWS_KEY);
   const out = [];
-  for (const b of list) {
-    local.filter((r) => r.business_id === b.id || (r.business_name === b.name && b.status === 'approved'))
-      .forEach((r) => out.push({ ...r, bizKey: b.key, business_name: b.name }));
-  }
-  const apiBiz = list.filter((b) => b.source === 'api' && b.status === 'approved');
+  const apiBiz = list.filter((b) => b.status === 'approved');
   const results = await Promise.allSettled(apiBiz.map((b) => axios.get(`/api/businesses/${b.id}/reviews`).then(({ data }) => data.map((r) => ({ ...r, bizKey: b.key, business_name: b.name })))));
   results.forEach((r) => { if (r.status === 'fulfilled') out.push(...r.value); });
   const seen = new Set();

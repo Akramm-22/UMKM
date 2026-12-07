@@ -55,10 +55,10 @@ test('profiles protect identity fields and admin notifications/digests are persi
     `INSERT INTO users (name, phone, password, email, email_verified_at, role)
      SELECT 'Person ' || n, '08123400000' || n, $1, 'person' || n || '@example.test',
        CASE WHEN n < 4 THEN NOW() ELSE NULL END,
-       CASE WHEN n = 3 THEN 'user'::user_role ELSE 'admin'::user_role END
+       CASE WHEN n = 1 THEN 'admin'::user_role ELSE 'user'::user_role END
      FROM generate_series(1, 4) n RETURNING *`, [hash]
   );
-  const [admin, admin2, user] = people.map(person => jwt.sign({ id: person.id, version: 0 }, process.env.JWT_SECRET));
+  const [admin, other, user] = people.map(person => jwt.sign({ id: person.id, version: 0 }, process.env.JWT_SECRET));
   const { rows: [business] } = await pool.query(
     `INSERT INTO businesses (owner_id, name, category, latitude, longitude)
      VALUES ($1, 'Warung Uji', 'kuliner', -7.978, 112.631) RETURNING id`, [people[2].id]
@@ -105,7 +105,12 @@ test('profiles protect identity fields and admin notifications/digests are persi
   await api(`/admin/notifications/${key}`, 204, { method: 'PATCH', token: admin, body: { read: true } });
   notifications = await api('/admin/notifications', 200, { token: admin });
   assert.equal(notifications.unread_count, 1);
-  assert.equal((await api('/admin/notifications', 200, { token: admin2 })).unread_count, 2);
+  await api('/admin/notifications', 403, { token: other });
+  await assert.rejects(
+    pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [people[1].id]),
+    error => error.code === '23505',
+    'The database refuses a second administrator',
+  );
   await api('/admin/notifications/report:99999', 404, { method: 'PATCH', token: admin, body: { read: true } });
   await api(`/admin/notifications/${key}`, 204, { method: 'PATCH', token: admin, body: { read: false } });
   assert.equal((await api('/admin/notifications', 200, { token: admin })).unread_count, 2);
@@ -119,13 +124,13 @@ test('profiles protect identity fields and admin notifications/digests are persi
   assert.equal(inbox.length, 0, 'Automatic email is opt-in');
   const now = new Date('2026-12-02T01:00:00Z');
   const sent = await sendDailyAdminDigests({ now });
-  assert.equal(sent.sent, 2);
+  assert.equal(sent.sent, 1);
   assert.equal(sent.failed, 0);
-  assert.deepEqual(inbox.map(item => item.to).sort(), ['person1@example.test', 'person2@example.test']);
+  assert.deepEqual(inbox.map(item => item.to), ['person1@example.test']);
   assert.match(inbox[0].raw, /Usaha menunggu verifikasi: 1/);
   assert.equal((await sendDailyAdminDigests({ now })).sent, 0, 'Restart/repeated job does not duplicate a successful daily digest');
-  assert.equal(inbox.length, 2);
+  assert.equal(inbox.length, 1);
   await api('/admin/settings', 200, { method: 'PATCH', token: admin, body: { email: false } });
   assert.equal((await sendDailyAdminDigests({ now: new Date('2026-12-03T01:00:00Z') })).reason, 'disabled_in_settings');
-  assert.equal(inbox.length, 2);
+  assert.equal(inbox.length, 1);
 });

@@ -40,7 +40,7 @@ Jangan simpan password database, kredensial SMTP, secret JWT, atau Supabase serv
 5. Jika tab dimuat ulang, email tujuan dan waktu verifikasi dapat dilanjutkan. Password dan kode OTP tidak disimpan dalam state verifikasi di penyimpanan browser.
 6. Login akun yang belum terverifikasi membuka kembali halaman OTP.
 
-Akun demo tetap memakai data contoh/perangkat. Untuk menguji email, gunakan akun nyata yang baru didaftarkan.
+Tidak ada akun demo atau data contoh; semua halaman memakai API. Untuk menguji, daftarkan akun pelaku usaha baru dengan email yang dapat menerima pesan.
 
 ## Perbaikan dependensi
 

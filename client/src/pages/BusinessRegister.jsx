@@ -17,7 +17,6 @@ import {
 } from '../lib/businessForm.js';
 
 const DEFAULT_CENTER = [-6.2, 106.816666];
-const LOCAL_KEY = 'pl_demo_businesses';
 const CAT_ICON = { kuliner: UtensilsCrossed, jasa: Wrench, toko: ShoppingBasket };
 
 const STEPS = [
@@ -139,7 +138,7 @@ function PhotoSlot({ label, hint, value, onChange, error, required, private: isP
 const fmtRp = (n) => `Rp${Number(n).toLocaleString('id-ID')}`;
 
 export default function BusinessRegister() {
-  const { user, becomePelaku } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [params] = useSearchParams();
   const editId = params.get('edit');
   const draftKey = `pl_business_draft_${user?.id ?? 'anon'}`;
@@ -161,7 +160,6 @@ export default function BusinessRegister() {
   const [loading, setLoading] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [done, setDone] = useState(false);
-  const [demoNote, setDemoNote] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoMsg, setGeoMsg] = useState('');
   const [flyTo, setFlyTo] = useState(null);
@@ -170,12 +168,6 @@ export default function BusinessRegister() {
   // muat pengajuan yang ditolak untuk diperbaiki
   useEffect(() => {
     if (!editId) return;
-    const local = user?.demo && JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]').find((s) => String(s.id) === editId && s.owner === user.name);
-    if (local) {
-      setForm(toForm(local));
-      setEditing({ source: 'local', id: local.id, review: local.review });
-      return;
-    }
     const token = localStorage.getItem('pl_token');
     if (!token) return;
     axios.get('/api/businesses/mine', { headers: { Authorization: `Bearer ${token}` } })
@@ -290,16 +282,6 @@ export default function BusinessRegister() {
 
   const record = useMemo(() => (form.latitude != null && form.name ? toRecord(form) : null), [form]);
 
-  const saveLocal = (rec) => {
-    const list = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? '[]');
-    const now = new Date().toISOString();
-    const base = { ...rec, status: 'pending', owner: user?.name, owner_phone: user?.phone ?? null, submitted_at: now, review: null };
-    const next = editing?.source === 'local'
-      ? list.map((s) => (s.id === editing.id ? { ...s, ...base, resubmitted: (s.resubmitted ?? 0) + 1 } : s))
-      : [...list, { ...base, id: Date.now() }];
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
-  };
-
   const submit = async () => {
     for (let i = 0; i < 5; i += 1) {
       const e = validateStep(i, form);
@@ -311,25 +293,19 @@ export default function BusinessRegister() {
     const rec = toRecord(form);
     const token = localStorage.getItem('pl_token');
     try {
-      if (user?.demo) {
-        saveLocal({ ...rec, owner_id_doc: null });
-        setDemoNote(true);
-      } else {
-        if (!token) throw new Error('Sesi berakhir. Masuk ulang sebelum mengirim.');
-        if (editId && editing?.source !== 'api') throw new Error('Data usaha untuk diedit belum berhasil dimuat.');
-        const headers = { Authorization: `Bearer ${token}` };
-        if (editing?.source === 'api') await axios.put(`/api/businesses/${editing.id}`, rec, { headers });
-        else await axios.post('/api/businesses', rec, { headers });
-      }
+      if (!token) throw new Error('Sesi berakhir. Masuk ulang sebelum mengirim.');
+      if (editId && editing?.source !== 'api') throw new Error('Data usaha untuk diedit belum berhasil dimuat.');
+      const headers = { Authorization: `Bearer ${token}` };
+      if (editing?.source === 'api') await axios.put(`/api/businesses/${editing.id}`, rec, { headers });
+      else await axios.post('/api/businesses', rec, { headers });
     } catch (err) {
       setSubmitError(err.response?.data?.message ?? (err.response ? 'Data gagal dikirim. Coba lagi.' :
-        user?.demo ? 'Gagal menyimpan data demo di perangkat ini.' :
         token && (err.code || err.request) ? 'Server tidak dapat dihubungi. Data belum dikirim.' : err.message));
       setLoading(false);
       return;
     }
     localStorage.removeItem(draftKey);
-    becomePelaku();
+    refreshProfile().catch(() => {});
     setLoading(false);
     setDone(true);
   };
@@ -345,7 +321,6 @@ export default function BusinessRegister() {
           <p className="text-sm text-navy-500 mt-2 leading-relaxed">
             <span className="font-bold text-navy-800">{form.name}</span> sedang ditinjau admin. Maksimal <span className="font-bold text-navy-800">24 jam</span> usahamu tayang di peta.
           </p>
-          {demoNote && <p className="text-[11px] text-yellow-600 bg-yellow-500/10 rounded-lg px-3 py-2 mt-3">Mode demo: data tersimpan di perangkat karena server database belum terhubung.</p>}
           <div className="flex gap-2.5 mt-6">
             <Link to="/dashboard?view=usaha" className="flex-1 bg-navy-800 hover:bg-navy-700 text-blue-50 text-sm font-bold py-3 rounded-xl transition-colors">Ke Dashboard Usaha</Link>
             <Link to="/explore" className="flex-1 bg-blue-100 hover:bg-blue-200 text-navy-700 text-sm font-bold py-3 rounded-xl transition-colors">Lihat Peta</Link>
@@ -359,11 +334,66 @@ export default function BusinessRegister() {
 
   return (
     <div className="min-h-screen bg-blue-100 bg-dots font-body text-navy-800 py-8 px-4" ref={topRef}>
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-6xl mx-auto lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10 xl:gap-14 lg:items-start">
+        {/* rel langkah vertikal + pratinjau langsung (layar lebar) */}
+        <aside className="hidden lg:block sticky top-8" aria-label="Progres pendaftaran">
+          <div className="bg-navy-800 text-blue-100 rounded-3xl p-5 relative overflow-hidden shadow-plate">
+            <div className="pointer-events-none absolute inset-0 bg-contour-dark opacity-60" aria-hidden="true" />
+            <div className="relative flex items-center justify-between">
+              <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-yellow-400">PROGRES</p>
+              <p className="font-mono text-[11px] text-blue-200">{Math.round((step / (STEPS.length - 1)) * 100)}%</p>
+            </div>
+            <div className="relative mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden" aria-hidden="true">
+              <div className="h-full w-full bg-yellow-500 origin-left transition-transform duration-700 ease-out" style={{ transform: `scaleX(${step / (STEPS.length - 1)})` }} />
+            </div>
+            <ol className="relative mt-5 space-y-1">
+              {STEPS.map((s, i) => (
+                <li key={s.title}>
+                  <button
+                    type="button"
+                    onClick={() => i < step && goTo(i)}
+                    disabled={i > step}
+                    aria-current={i === step ? 'step' : undefined}
+                    className={`w-full flex items-start gap-3 text-left rounded-2xl px-2.5 py-2 transition-colors ${i === step ? 'bg-white/10' : i < step ? 'hover:bg-white/5' : 'opacity-55'}`}
+                  >
+                    <span className={`mt-0.5 w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[11px] font-extrabold ${i < step ? 'bg-success text-white' : i === step ? 'bg-yellow-500 text-navy-900' : 'bg-white/10 text-blue-200'}`}>
+                      {i < step ? <Check size={13} /> : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block text-[13px] font-heading font-bold ${i === step ? 'text-white' : 'text-blue-100'}`}>{s.title}</span>
+                      {i === step && <span className="block text-[11px] text-blue-300 mt-0.5 leading-snug">{s.desc}</span>}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="mt-4 bg-white rounded-3xl border border-blue-200 p-4 shadow-sm">
+            <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-navy-500">PRATINJAU DI PETA</p>
+            <div className="mt-3 flex items-start gap-3">
+              <span className="w-11 h-11 shrink-0 rounded-2xl bg-navy-800 text-yellow-500 flex items-center justify-center">
+                {(() => { const I = CAT_ICON[form.category] ?? Store; return <I size={18} />; })()}
+              </span>
+              <div className="min-w-0">
+                <p className={`font-heading font-bold text-sm truncate ${form.name ? '' : 'text-navy-500/60'}`}>{form.name || 'Nama usahamu'}</p>
+                <p className="text-[11px] text-navy-500 truncate">{form.subcategory || cat?.label || 'Kategori'}</p>
+              </div>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-[11px] text-navy-600">
+              <li className="flex items-start gap-1.5"><MapPin size={12} className="mt-0.5 shrink-0 text-navy-500" /><span className="line-clamp-2">{[form.address_detail?.street, form.address_detail?.kelurahan, form.address_detail?.kota].filter(Boolean).join(', ') || 'Alamat belum diisi'}</span></li>
+              <li className="flex items-center gap-1.5">{pos ? <Check size={12} className="shrink-0 text-success" /> : <CircleAlert size={12} className="shrink-0 text-navy-500" />}{pos ? 'Pin lokasi sudah ditandai' : 'Pin lokasi belum ditandai'}</li>
+              <li className="flex items-center gap-1.5"><Camera size={12} className="shrink-0 text-navy-500" />{[form.photos?.front, form.photos?.interior].filter(Boolean).length + (form.photos?.products?.length ?? 0)} foto ditambahkan</li>
+            </ul>
+            <p className="mt-3 text-[10px] text-navy-500 leading-snug">Tampilan ini mengikuti isianmu dan tampil serupa di detail usaha setelah disetujui.</p>
+          </div>
+        </aside>
+
+      <div className="min-w-0 max-w-2xl mx-auto lg:mx-0 w-full">
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg">
             <span className="bg-navy-800 text-yellow-500 p-1.5 rounded-full"><MapPin size={16} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
+            <span>PesanLokal<span className="text-yellow-500">.</span></span>
           </Link>
           <Link to="/dashboard?view=usaha" className="ml-auto flex items-center gap-1 text-xs font-bold text-navy-500 hover:text-navy-800 transition-colors">
             <ArrowLeft size={13} /> Kembali
@@ -395,7 +425,7 @@ export default function BusinessRegister() {
         )}
 
         {/* indikator langkah */}
-        <nav aria-label="Langkah pendaftaran" className="mt-5 bg-white rounded-2xl shadow-sm border border-blue-200 p-3">
+        <nav aria-label="Langkah pendaftaran" className="lg:hidden mt-5 bg-white rounded-2xl shadow-sm border border-blue-200 p-3">
           <ol className="flex items-center gap-1">
             {STEPS.map((s, i) => (
               <li key={s.title} className="flex-1 flex items-center gap-1">
@@ -743,6 +773,7 @@ export default function BusinessRegister() {
           </motion.div>
         </AnimatePresence>
         <p className="text-[11px] text-navy-500 text-center mt-4">Isian tersimpan otomatis sebagai draf di perangkat ini.</p>
+      </div>
       </div>
     </div>
   );

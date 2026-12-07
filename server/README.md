@@ -34,6 +34,7 @@ Simpan konfigurasi di **`server/.env`** atau environment host. Jangan commit kre
 | `MIGRATION_DATABASE_URL` | Opsional; direct connection atau Session pooler 5432 untuk migrasi |
 | `DATABASE_SSL_CA_FILE` | Opsional; path CA Supabase jika tidak dipercaya trust store sistem |
 | `JWT_SECRET` | Secret acak minimal 32 karakter; dibuat `env:init` |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` | Data satu-satunya admin untuk `npm run db:seed-admin`; password minimal 12 karakter berisi huruf & angka; boleh dihapus setelah admin dibuat |
 | `SMTP_HOST` | Host SMTP penyedia email |
 | `SMTP_PORT` | `587`; sesuaikan penyedia |
 | `SMTP_SECURE` | `false` untuk STARTTLS 587, `true` untuk TLS langsung 465 |
@@ -93,11 +94,11 @@ Perintah ini hanya memeriksa koneksi, TLS, dan autentikasi SMTP. Pengiriman nyat
 
 Akun lama tanpa email tetap dapat login memakai nomor HP agar migrasi tidak mengunci akun yang sudah ada. Pengguna tersebut dapat mendaftarkan email melalui `POST /api/auth/change-email` dengan email baru dan `current_password`, lalu memverifikasi OTP. Pendaftaran akun baru tetap wajib email.
 
-Profil dapat dibaca/diubah melalui API; password baru atau pergantian email mencabut sesi sebelumnya melalui `token_version`. Logout API mencabut sesi akun, sedangkan UI logout lama masih menghapus sesi browser lokal. Detail payload ada di [API.md](API.md). Form profil dan pengaturan admin lama belum disambungkan ke endpoint tambahan ini.
+Profil dapat dibaca/diubah melalui API; password baru atau pergantian email mencabut sesi sebelumnya melalui `token_version`. Logout di UI memanggil `POST /api/auth/logout` sehingga token lama langsung tidak berlaku. Detail payload ada di [API.md](API.md).
 
 ## Admin, pengaturan, dan notifikasi
 
-Akun publik selalu dibuat dengan role `user`. Setelah membuat dan memverifikasi akun admin melalui form, operator database dapat memberi role admin menggunakan SQL di [SETUP.md](../SETUP.md#9-membuat-admin). Tidak ada password admin bawaan.
+Akun publik selalu dibuat sebagai pelaku usaha dengan role `user`. Satu-satunya admin dibuat oleh `npm run db:seed-admin` dari `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` (lihat [SETUP.md](../SETUP.md#9-membuat-admin-satu-akun)); seeder idempoten dan indeks `users_single_admin` menolak admin kedua. Tidak ada password admin bawaan di kode.
 
 Pengaturan disimpan lewat `GET/PATCH /api/admin/settings`. Aturan seperti kewajiban foto/nomor telepon, auto-publikasi pemilik yang sebelumnya ditinjau admin, moderasi ulasan, dan sembunyikan usaha setelah laporan unik diterapkan server. Nomor telepon divalidasi formatnya; OTP yang tersedia adalah **email**, bukan SMS/WhatsApp.
 

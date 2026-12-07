@@ -172,8 +172,8 @@ Response sehat memuat `status: ok` dan `dbTime`. Jika migrasi atau database gaga
 
 ## 8. Uji daftar, OTP, dan login
 
-1. Buka halaman **Daftar** dan gunakan email aktif milikmu, nomor HP baru, serta password minimal 8 karakter.
-2. Pilih jenis akun konsumen atau pelaku usaha, lalu kirim pendaftaran.
+1. Buka halaman **Daftar** dan gunakan email aktif milikmu, nomor HP baru, serta password minimal 8 karakter berisi huruf dan angka.
+2. Pendaftaran publik selalu membuat akun **pelaku usaha**; kirim pendaftaran.
 3. Halaman beralih ke **Verifikasi Email**. Periksa inbox dan spam; masukkan kode 6 digit terbaru.
 4. Setelah kode benar, server membuat sesi dan mengarahkan ke halaman sesuai akun.
 5. Untuk menguji penolakan, gunakan kode salah atau kode lama sesudah resend; akun tidak boleh mendapatkan sesi dari kode tersebut.
@@ -182,21 +182,32 @@ Response sehat memuat `status: ok` dan `dbTime`. Jika migrasi atau database gaga
 8. Jika email salah ketik, pilih **Perbaiki email**, lalu kirim ulang pendaftaran dengan nomor HP dan password yang sama. Akun pending dapat diperbaiki setelah password dibuktikan; akun yang sudah terverifikasi tidak diubah melalui alur ini. Jeda kirim ulang tetap berlaku; tombol menampilkan waktu tunggu jika server meminta cooldown. Sesudah reload, isi kembali data pendaftaran karena password tidak disimpan di browser storage.
 9. Login akun belum terverifikasi akan kembali ke halaman OTP. Login akun terverifikasi dapat memakai nomor HP atau email.
 
-Gunakan akun baru untuk alur ini. Akun demo tidak mengirim email dan tidak membuat akun/database nyata. Akun lama yang dibuat sebelum migrasi email tetap memiliki jalur kompatibilitas; lihat [backend README](server/README.md).
+Aplikasi tidak memiliki akun demo; gunakan akun baru dengan email yang dapat menerima pesan. Akun lama yang dibuat sebelum migrasi email tetap memiliki jalur kompatibilitas; lihat [backend README](server/README.md).
 
-## 9. Membuat admin
+## 9. Membuat admin (satu akun)
 
-Buat dan verifikasi akun biasa terlebih dahulu. Operator database dapat mempromosikan akun tersebut dari Supabase SQL Editor dengan email yang benar:
+PesanLokal hanya memiliki **satu** akun admin. Isi data berikut di `server/.env` (atau secret deployment), jangan di frontend:
 
-```sql
-UPDATE users
-SET role = 'admin', token_version = token_version + 1
-WHERE email = 'email-admin-yang-sudah-diverifikasi@example.com'
-  AND email_verified_at IS NOT NULL
-RETURNING id, name, email, role;
+```dotenv
+ADMIN_NAME="Administrator PesanLokal"
+ADMIN_EMAIL=admin@domain-kamu.com
+ADMIN_PHONE=081200000000
+ADMIN_PASSWORD=password-admin-minimal-12-karakter-berisi-angka
 ```
 
-Setelah itu, login ulang. Pendaftaran publik tidak menerima pilihan role admin. Akun contoh admin pada mode demo tidak memberikan akses API admin.
+Lalu jalankan:
+
+```powershell
+npm run db:seed-admin --prefix server
+```
+
+`npm run db:push --prefix server` juga menjalankan seeder ini otomatis setelah migrasi bila `ADMIN_EMAIL` diisi. Seeder:
+
+- membuat admin dengan password ter-hash bcrypt dan email ditandai terverifikasi (berasal dari operator tepercaya);
+- **tidak membuat admin kedua** dan **tidak menimpa password** bila admin sudah ada, sehingga aman dijalankan berulang pada deploy/restart;
+- menolak bila `ADMIN_EMAIL`/`ADMIN_PHONE` sudah dipakai akun lain.
+
+Database juga memiliki indeks unik `users_single_admin`, sehingga admin kedua ditolak meski dicoba lewat SQL. Jika database lama berisi lebih dari satu admin, migrasi `0002_single_admin` berhenti dengan pesan jelas; ubah admin tambahan menjadi `role = 'user'` lalu ulangi migrasi. Setelah admin dibuat, `ADMIN_PASSWORD` boleh dihapus dari `.env`. Pendaftaran publik tidak menerima role admin.
 
 ## 10. Error yang sering muncul
 
@@ -214,7 +225,9 @@ Setelah itu, login ulang. Pendaftaran publik tidak menerima pilihan role admin. 
 | `OTP_INVALID` / `OTP_EXPIRED` | Pakai kode terbaru yang belum kedaluwarsa atau kirim ulang. |
 | `OTP_ATTEMPTS_EXCEEDED` | Hentikan percobaan kode lama, tunggu jeda yang diminta lalu kirim kode baru. |
 | Port Vite sudah dipakai | Hentikan proses lain atau ubah `CLIENT_PORT` dan `CLIENT_ORIGIN` secara konsisten. |
-| Peta/data kosong | Pastikan backend dan database aktif, serta ada usaha berstatus approved di radius pencarian. Akun nyata tidak otomatis mendapat data demo. |
+| Peta/data kosong | Pastikan backend dan database aktif, serta ada usaha berstatus approved di radius pencarian. Aplikasi tidak menampilkan data contoh. |
+| `Belum ada akun admin` saat server start | Isi `ADMIN_*` di `server/.env`, lalu jalankan `npm run db:seed-admin --prefix server`. |
+| `Ditemukan lebih dari satu akun admin` saat migrasi | Pilih satu admin yang dipertahankan, ubah sisanya menjadi `role = 'user'`, lalu jalankan migrasi lagi. |
 
 Jika PowerShell menolak `npm.ps1` karena execution policy, perintah yang sama dapat dijalankan menggunakan `npm.cmd`, misalnya `npm.cmd run install:all`.
 

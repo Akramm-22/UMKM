@@ -1,20 +1,23 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useTransform, AnimatePresence, useMotionValueEvent } from 'motion/react';
 import {
   MapPin, Search, Store, ArrowRight, Star, BadgeCheck, Clock,
-  Phone, ChevronRight, Globe, MessageCircle, Mail, Wallet, Send, MousePointer2,
+  Phone, ChevronRight, Mail, Wallet, Send, MousePointer2,
   ChefHat, CupSoda, Wheat, Hammer, Scissors, WashingMachine, Cookie, Shirt,
-  Leaf, Flame, Citrus, X, LayoutGrid, LogOut, Sparkles,
+  Leaf, Flame, Citrus, X, LayoutGrid, LogOut, Sparkles, Menu,
 } from 'lucide-react';
 import { useAuth, useBusinessStatus } from '../context/AuthContext.jsx';
 import { scrollReveal } from '../lib/scrollReveal.js';
-import { DEMO_BUSINESSES, toCard } from '../lib/demoPlaces.js';
+import { gsap, useGSAP, splitLines, useMagnetic, useScrollChoreography, prefersReducedMotion, EASE_OUT } from '../lib/gsap.js';
+import { fetchNearbyPlaces, toCard } from '../lib/placeCards.js';
 import SectionTag from '../components/landing/SectionTag.jsx';
 import TrendingSection from '../components/landing/TrendingSection.jsx';
 import JourneySection from '../components/landing/JourneySection.jsx';
 import PhotoStory from '../components/landing/PhotoStory.jsx';
 import TrustSection from '../components/landing/TrustSection.jsx';
+import ScrollProgress from '../components/ui/ScrollProgress.jsx';
+import SiteFooter from '../components/landing/SiteFooter.jsx';
 import { SUGGESTIONS } from '../../../shared/smartSearch.mjs';
 
 const MotionLink = motion.create(Link);
@@ -33,18 +36,24 @@ const PHOTOS = {
 };
 
 const CATEGORIES = [
-  { icon: ChefHat, label: 'Warung Makan', count: 48, grad: 'from-red-400 to-red-600' },
-  { icon: CupSoda, label: 'Kopi & Minuman', count: 23, grad: 'from-amber-500 to-amber-700' },
-  { icon: Wheat, label: 'Sembako', count: 31, grad: 'from-emerald-500 to-emerald-700' },
-  { icon: Hammer, label: 'Servis & Jasa', count: 19, grad: 'from-navy-600 to-navy-900' },
-  { icon: Scissors, label: 'Pangkas Rambut', count: 12, grad: 'from-info to-navy-700' },
-  { icon: WashingMachine, label: 'Laundry', count: 15, grad: 'from-sky-400 to-sky-600' },
-  { icon: Cookie, label: 'Kue & Snack', count: 27, grad: 'from-pink-400 to-rose-600' },
-  { icon: Shirt, label: 'Jahit', count: 8, grad: 'from-purple-500 to-purple-700' },
+  { icon: ChefHat, label: 'Warung Makan', grad: 'from-red-400 to-red-600' },
+  { icon: CupSoda, label: 'Kopi & Minuman', grad: 'from-amber-500 to-amber-700' },
+  { icon: Wheat, label: 'Sembako', grad: 'from-emerald-500 to-emerald-700' },
+  { icon: Hammer, label: 'Servis & Jasa', grad: 'from-navy-600 to-navy-900' },
+  { icon: Scissors, label: 'Pangkas Rambut', grad: 'from-info to-navy-700' },
+  { icon: WashingMachine, label: 'Laundry', grad: 'from-sky-400 to-sky-600' },
+  { icon: Cookie, label: 'Kue & Snack', grad: 'from-pink-400 to-rose-600' },
+  { icon: Shirt, label: 'Jahit', grad: 'from-purple-500 to-purple-700' },
 ];
 
-// sumber data sama dengan peta; diurutkan dari yang paling ramai
-const FEATURED = DEMO_BUSINESSES.map((b) => toCard(b)).sort((a, b) => b.reviews * b.rating - a.reviews * a.rating);
+const popularity = (b) => (b.rating ?? 0) * b.reviews;
+
+const NAV_LINKS = [
+  { to: '/explore', label: 'Peta Usaha' },
+  { href: '#kategori', label: 'Kategori' },
+  { href: '#promo', label: 'Lagi Rame' },
+  { href: '#daftar', label: 'Untuk Pemilik Usaha' },
+];
 
 // muncul setiap kali masuk layar, mengikuti arah gulir (atas/bawah)
 const reveal = scrollReveal(0.2);
@@ -75,6 +84,78 @@ export default function Landing() {
   // detail usaha yang dibuka dari kartu "Lagi rame"
   const [selected, setSelected] = useState(null);
 
+  const rootRef = useRef(null);
+  const heroTitleRef = useRef(null);
+  const heroArtRef = useRef(null);
+  const menuRef = useRef(null);
+  const menuTl = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const searchBtnRef = useMagnetic(0.3);
+  const mapCtaRef = useMagnetic(0.3);
+  useScrollChoreography(rootRef);
+
+  // hero: judul naik per baris, komposisi foto terbuka dari lingkaran, foto kecil menyusul
+  useGSAP(() => {
+    splitLines(heroTitleRef.current, { delay: 0.1, duration: 1.2, stagger: 0.12 });
+    if (prefersReducedMotion()) return undefined;
+    const q = gsap.utils.selector(heroArtRef);
+    gsap.timeline({ defaults: { ease: EASE_OUT }, delay: 0.2 })
+      .from(q('[data-hero-main]'), { clipPath: 'circle(0% at 50% 50%)', scale: 1.15, duration: 1.4 })
+      .from(q('[data-hero-float]'), { scale: 0, opacity: 0, duration: 0.9, stagger: 0.08, ease: 'back.out(1.7)' }, 0.45)
+      .from(q('[data-hero-tag]'), { x: (i) => (i % 2 ? -40 : 40), opacity: 0, duration: 0.8, stagger: 0.1 }, 0.8);
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+    const layers = q('[data-depth]').map((el) => ({
+      d: Number(el.dataset.depth),
+      x: gsap.quickTo(el, 'x', { duration: 1, ease: 'power3.out' }),
+      y: gsap.quickTo(el, 'y', { duration: 1, ease: 'power3.out' }),
+    }));
+    const el = heroArtRef.current;
+    const onMove = (e) => {
+      const r = el.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      layers.forEach((l) => { l.x(nx * l.d); l.y(ny * l.d); });
+    };
+    const onLeave = () => layers.forEach((l) => { l.x(0); l.y(0); });
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => { el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); };
+  }, { scope: rootRef });
+
+  // menu HP: panel membuka dengan clip-path lalu tautan masuk berurutan
+  useGSAP(() => {
+    const q = gsap.utils.selector(menuRef);
+    menuTl.current = gsap.timeline({ paused: true, defaults: { ease: EASE_OUT } })
+      .set(menuRef.current, { display: 'block' })
+      .fromTo(menuRef.current, { clipPath: 'inset(0 0 100% 0 round 28px)' }, { clipPath: 'inset(0 0 0% 0 round 28px)', duration: 0.6, ease: 'power4.out' })
+      .from(q('[data-menu-item]'), { y: 24, opacity: 0, duration: 0.5, stagger: 0.05 }, 0.15);
+  }, { scope: menuRef });
+
+  useEffect(() => {
+    const tl = menuTl.current;
+    if (!tl) return;
+    if (prefersReducedMotion()) { tl.progress(menuOpen ? 1 : 0).pause(); if (!menuOpen) gsap.set(menuRef.current, { display: 'none' }); return; }
+    if (menuOpen) tl.timeScale(1).play();
+    else tl.timeScale(1.6).reverse();
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  // pratinjau aplikasi memakai usaha tayang dari database, diurutkan dari yang paling ramai
+  const [featured, setFeatured] = useState([]);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchNearbyPlaces(undefined, undefined, ctrl.signal)
+      .then((list) => setFeatured(list.map((b) => toCard(b)).sort((a, b) => popularity(b) - popularity(a))))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+
   // preview aplikasi membesar mengikuti scroll (ref: video REDSUN)
   const demoRef = useRef(null);
   const { scrollYProgress: demoProg } = useScroll({ target: demoRef, offset: ['start end', 'center center'] });
@@ -88,7 +169,7 @@ export default function Landing() {
   };
 
   return (
-    <div className="min-h-screen bg-white font-body text-navy-800 overflow-x-clip">
+    <div ref={rootRef} className="min-h-screen bg-white font-body text-navy-800 overflow-x-clip">
       {/* ═══ Navbar pill navy — selalu terlihat, area sekitarnya blur ═══ */}
       <header className="sticky top-0 z-50">
         {/* zona pudar di bawah navbar: gradasi biasa (bukan backdrop-blur) agar scroll tetap ringan */}
@@ -100,24 +181,33 @@ export default function Landing() {
           className={`relative transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] ${scrolled ? 'px-0 pt-0' : 'px-4 pt-3'}`}
         >
         <nav
-          className={`mx-auto bg-navy-800 text-blue-50 pl-6 pr-2.5 h-16 flex items-center gap-8 shadow-xl shadow-navy-900/25 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+          className={`mx-auto bg-navy-800 text-blue-50 pl-5 sm:pl-6 pr-2.5 h-16 flex items-center gap-3 sm:gap-8 shadow-xl shadow-navy-900/25 transition-all duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] ${
             scrolled ? 'max-w-[160rem] rounded-none' : 'max-w-6xl rounded-[32px]'
           }`}
         >
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-lg shrink-0">
             <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={17} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
+            <span>PesanLokal<span className="text-yellow-500">.</span></span>
           </Link>
           <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-blue-300 mx-auto">
-            <Link to="/explore" className="hover:text-yellow-500 transition-colors">Peta Usaha</Link>
-            <a href="#kategori" className="hover:text-yellow-500 transition-colors">Kategori</a>
-            <a href="#promo" className="hover:text-yellow-500 transition-colors">Lagi Rame</a>
-            <a href="#daftar" className="hover:text-yellow-500 transition-colors">Untuk Pemilik Usaha</a>
+            {NAV_LINKS.map((l) => (l.to
+              ? <Link key={l.label} to={l.to} data-scramble className="link-sweep hover:text-yellow-500 transition-colors">{l.label}</Link>
+              : <a key={l.label} href={l.href} data-scramble className="link-sweep hover:text-yellow-500 transition-colors">{l.label}</a>))}
           </div>
           <div className="ml-auto lg:ml-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-controls="landing-menu"
+              aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
+              className="lg:hidden w-10 h-10 shrink-0 rounded-full border border-blue-300/40 text-blue-50 flex items-center justify-center hover:border-yellow-500 hover:text-yellow-500 transition-colors"
+            >
+              {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
             {!user && (
               <>
-                <Link to="/login" className="text-sm font-bold text-blue-50 px-5 py-2.5 rounded-full border border-blue-300/40 hover:border-yellow-500 hover:text-yellow-500 transition-colors">
+                <Link to="/login" className="hidden sm:block text-sm font-bold text-blue-50 px-5 py-2.5 rounded-full border border-blue-300/40 hover:border-yellow-500 hover:text-yellow-500 transition-colors">
                   Masuk
                 </Link>
                 <MotionLink to="/register" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="hidden sm:block bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
@@ -125,9 +215,9 @@ export default function Landing() {
                 </MotionLink>
               </>
             )}
-            {user && user.role !== 'admin' && (
-              <MotionLink to={hasBusiness ? '/dashboard' : '/daftar-usaha'} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
-                {hasBusiness ? <><LayoutGrid size={15} /> Dashboard</> : <><Store size={15} /> Daftar Usaha</>}
+            {user && user.role !== 'admin' && user.email_verified && (
+              <MotionLink to="/daftar-usaha" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} aria-label="Daftarkan Usaha" className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-3 sm:px-5 py-2.5 rounded-full transition-colors">
+                <Store size={15} /> <span className="hidden sm:inline">Daftarkan Usaha</span>
               </MotionLink>
             )}
             {user && user.role === 'admin' && (
@@ -158,21 +248,26 @@ export default function Landing() {
                     >
                       <div className="px-4 py-3.5 bg-blue-50 border-b border-blue-200">
                         <p className="text-sm font-heading font-bold truncate">{user.name}</p>
-                        <p className="text-[11px] text-navy-500 capitalize">{user.role === 'admin' ? 'Administrator' : user.persona === 'pelaku' ? 'Pelaku Usaha' : 'Konsumen'}</p>
+                        <p className="text-[11px] text-navy-500 capitalize">{user.role === 'admin' ? 'Administrator' : 'Pelaku Usaha'}</p>
                       </div>
                       <div className="p-1.5 text-sm font-semibold">
                         {user.role === 'admin' ? (
                           <Link to="/admin" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
                             <LayoutGrid size={15} className="text-navy-500" /> Dashboard Admin
                           </Link>
-                        ) : hasBusiness ? (
-                          <Link to="/dashboard" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
-                            <LayoutGrid size={15} className="text-navy-500" /> Dashboard
-                          </Link>
                         ) : (
-                          <Link to="/daftar-usaha" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
-                            <Store size={15} className="text-navy-500" /> Daftar Usaha
-                          </Link>
+                          <>
+                            {hasBusiness && (
+                              <Link to="/dashboard" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
+                                <LayoutGrid size={15} className="text-navy-500" /> Dashboard Usaha
+                              </Link>
+                            )}
+                            {user.email_verified && (
+                              <Link to="/daftar-usaha" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
+                                <Store size={15} className="text-navy-500" /> Daftarkan Usaha
+                              </Link>
+                            )}
+                          </>
                         )}
                         <Link to="/explore" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-blue-50 transition-colors">
                           <MapPin size={15} className="text-navy-500" /> Peta Usaha
@@ -191,11 +286,40 @@ export default function Landing() {
             )}
           </div>
         </nav>
+        {/* panel menu HP */}
+        <div
+          ref={menuRef}
+          id="landing-menu"
+          style={{ display: 'none' }}
+          className="lg:hidden absolute left-4 right-4 top-[4.75rem] bg-navy-800 text-blue-50 rounded-[28px] p-3 shadow-2xl shadow-navy-900/40"
+        >
+          <nav aria-label="Menu utama" className="flex flex-col">
+            {NAV_LINKS.map((l, i) => {
+              const cls = 'group flex items-center justify-between px-4 py-4 rounded-2xl font-heading font-bold text-lg hover:bg-navy-700 transition-colors';
+              const inner = <><span><span className="font-data text-xs text-yellow-500 mr-3">0{i + 1}</span>{l.label}</span><ArrowRight size={18} className="text-blue-300 transition-transform group-hover:translate-x-1" /></>;
+              return l.to
+                ? <Link key={l.label} data-menu-item to={l.to} onClick={() => setMenuOpen(false)} className={cls}>{inner}</Link>
+                : <a key={l.label} data-menu-item href={l.href} onClick={() => setMenuOpen(false)} className={cls}>{inner}</a>;
+            })}
+          </nav>
+          {!user && (
+            <div className="sm:hidden mt-2 grid grid-cols-2 gap-2">
+              <Link data-menu-item to="/login" onClick={() => setMenuOpen(false)} className="flex items-center justify-center border border-blue-300/40 font-heading font-bold py-3.5 rounded-2xl">
+                Masuk
+              </Link>
+              <Link data-menu-item to="/register" onClick={() => setMenuOpen(false)} className="flex items-center justify-center gap-2 bg-yellow-500 text-navy-900 font-heading font-bold py-3.5 rounded-2xl">
+                Daftar <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
+        </div>
         </div>
       </header>
 
+      <ScrollProgress />
+
       {/* ═══ Hero: teks + kolase foto UMKM ═══ */}
-      <section className="relative overflow-hidden bg-blue-50">
+      <section data-chapter="Beranda" className="relative overflow-hidden bg-blue-50">
         {/* gelembung dekoratif (ref: Gxap) */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           {/* liquid shapes bermetamorfosis */}
@@ -220,13 +344,13 @@ export default function Landing() {
                 <span key={pos} className={`absolute ${pos} w-2 h-2 bg-yellow-500 border border-navy-800`} />
               ))}
             </motion.div>
-            <motion.h1
-              {...hero(0.06)}
+            <h1
+              ref={heroTitleRef}
               className="font-heading font-extrabold text-4xl lg:text-[3.3rem] leading-[1.15] mt-5"
             >
               <span className="italic text-yellow-600 underline decoration-yellow-500 decoration-[5px] underline-offset-8">Warung sebelah,</span>
               <br />ketemu sekali cari.
-            </motion.h1>
+            </h1>
             <motion.p {...hero(0.12)} className="text-navy-500 mt-5 max-w-md leading-relaxed">
               Peta usaha lokal yang diisi langsung oleh pemiliknya — jam buka benar, lokasi tepat,
               promo asli. Tanpa komisi, tanpa perantara.
@@ -245,14 +369,13 @@ export default function Landing() {
                 aria-label="Cari usaha"
                 className="w-full outline-none text-navy-800 placeholder:text-navy-500/50"
               />
-              <motion.button
+              <button
+                ref={searchBtnRef}
                 type="submit"
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.95 }}
                 className="shrink-0 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold text-sm px-6 py-3 rounded-full shadow-md shadow-yellow-500/30 transition-colors"
               >
                 Cari
-              </motion.button>
+              </button>
             </motion.form>
 
             <motion.div {...hero(0.21)} className="mt-3 flex flex-wrap items-center gap-1.5 max-w-md">
@@ -271,19 +394,20 @@ export default function Landing() {
                 ))}
               </div>
               <p className="text-xs text-navy-500 leading-snug">
-                <span className="font-bold text-navy-800">1.200+ pencarian</span> minggu ini<br />
-                di satu kelurahan pilot
+                <span className="font-bold text-navy-800">Gratis</span> untuk pelaku usaha<br />
+                tanpa komisi penjualan
               </p>
               <div className="h-8 w-px bg-blue-300" />
               <p className="text-xs text-navy-500 leading-snug">
-                <span className="font-bold text-navy-800 flex items-center gap-1"><Star size={12} className="text-yellow-500 fill-yellow-500" /> 4.8 rata-rata</span>
-                ulasan terverifikasi
+                <span className="font-bold text-navy-800 flex items-center gap-1"><BadgeCheck size={12} className="text-success" /> Diverifikasi admin</span>
+                sebelum tayang
               </p>
             </motion.div>
           </div>
 
           {/* komposisi blob ala Broccoli: foto utama di blob kuning + elemen melayang */}
           <motion.div
+            ref={heroArtRef}
             initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.55, ease: 'easeOut', delay: 0.1 }}
@@ -308,38 +432,40 @@ export default function Landing() {
             </svg>
             {/* foto utama bulat */}
             <img
+              data-hero-main
+              data-depth="10"
               src={PHOTOS.nasi}
               alt="Nasi dan lauk khas warung"
               className="absolute inset-0 m-auto w-60 h-60 lg:w-64 lg:h-64 object-cover rounded-full border-[6px] border-white shadow-2xl shadow-navy-800/25"
             />
-            {/* elemen makanan melayang */}
-            <img src={PHOTOS.sate} alt="Sate ayam" className="animate-float absolute left-4 top-10 w-20 h-20 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" />
-            <img src={PHOTOS.kopi} alt="Kopi" className="animate-float-delay absolute right-6 top-20 w-16 h-16 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" />
-            <img src={PHOTOS.kue} alt="Kue" className="animate-float-slow absolute left-12 bottom-14 w-16 h-16 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" />
-            <span className="animate-float-delay absolute left-1/3 -top-1 bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10" aria-hidden="true"><Leaf size={16} className="text-success" /></span>
-            <span className="animate-float absolute right-10 bottom-28 bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10" aria-hidden="true"><Flame size={16} className="text-danger" /></span>
-            <span className="animate-float-slow absolute -left-2 top-1/2 bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10" aria-hidden="true"><Citrus size={16} className="text-yellow-600" /></span>
+            {/* elemen makanan melayang — pembungkus menerima gerak GSAP, gambar tetap memakai animasi CSS */}
+            <span data-hero-float data-depth="34" className="absolute left-4 top-10"><img src={PHOTOS.sate} alt="Sate ayam" className="animate-float w-20 h-20 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" /></span>
+            <span data-hero-float data-depth="48" className="absolute right-6 top-20"><img src={PHOTOS.kopi} alt="Kopi" className="animate-float-delay w-16 h-16 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" /></span>
+            <span data-hero-float data-depth="26" className="absolute left-12 bottom-14"><img src={PHOTOS.kue} alt="Kue" className="animate-float-slow w-16 h-16 object-cover rounded-full border-4 border-white shadow-lg shadow-navy-800/15" /></span>
+            <span data-hero-float data-depth="60" className="absolute left-1/3 -top-1" aria-hidden="true"><span className="animate-float-delay block bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10"><Leaf size={16} className="text-success" /></span></span>
+            <span data-hero-float data-depth="52" className="absolute right-10 bottom-28" aria-hidden="true"><span className="animate-float block bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10"><Flame size={16} className="text-danger" /></span></span>
+            <span data-hero-float data-depth="40" className="absolute -left-2 top-1/2" aria-hidden="true"><span className="animate-float-slow block bg-white rounded-full p-2.5 shadow-lg shadow-navy-800/10"><Citrus size={16} className="text-yellow-600" /></span></span>
             {/* label kursor ala Figma (ref: Olivia) */}
-            <div className="absolute -right-3 top-[42%] flex items-center gap-1">
+            <div data-hero-tag className="absolute -right-3 top-[42%] flex items-center gap-1">
               <MousePointer2 size={15} className="text-navy-800 fill-navy-800 -rotate-90" />
               <span className="bg-navy-800 text-blue-50 text-[11px] font-bold px-3 py-1.5 rounded-full rounded-tl-none shadow-lg">Warung Favorit</span>
             </div>
-            <div className="absolute left-0 bottom-32 flex items-center gap-1">
+            <div data-hero-tag className="absolute left-0 bottom-32 flex items-center gap-1">
               <MousePointer2 size={15} className="text-yellow-600 fill-yellow-500" />
               <span className="bg-yellow-500 text-navy-800 text-[11px] font-bold px-3 py-1.5 rounded-full rounded-tl-none shadow-lg">UMKM Lokal</span>
             </div>
-            {/* kartu rating mengambang */}
-            <div className="absolute right-0 bottom-2 bg-white rounded-2xl shadow-xl shadow-navy-800/15 p-3.5 flex items-center gap-3">
+            {/* kartu info mengambang */}
+            <div data-hero-tag className="absolute right-0 bottom-2 bg-white rounded-2xl shadow-xl shadow-navy-800/15 p-3.5 flex items-center gap-3">
               <img src={PHOTOS.nasi} alt="" className="w-11 h-11 rounded-xl object-cover" />
               <div>
-                <p className="font-heading font-bold text-xs">Warung Nasi Bu Siti</p>
+                <p className="font-heading font-bold text-xs">Warung terdekat</p>
                 <p className="text-[11px] text-navy-500 flex items-center gap-1 mt-0.5">
-                  <Star size={10} className="text-yellow-500 fill-yellow-500" /> 4.8 · 350 m · <span className="text-success font-bold">Buka</span>
+                  <MapPin size={10} className="text-navy-500" /> Jarak & jam buka · <span className="text-success font-bold">Buka</span>
                 </p>
               </div>
             </div>
             {/* badge verifikasi */}
-            <div className="absolute left-0 top-0 bg-navy-800 text-blue-50 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-1.5 shadow-lg">
+            <div data-hero-tag className="absolute left-0 top-0 bg-navy-800 text-blue-50 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center gap-1.5 shadow-lg">
               <BadgeCheck size={13} className="text-yellow-500" /> Terverifikasi Admin
             </div>
           </motion.div>
@@ -375,13 +501,13 @@ export default function Landing() {
       </section>
 
       {/* ═══ Preview aplikasi — membesar mengikuti scroll (ref: video REDSUN) ═══ */}
-      <section ref={demoRef} className="relative overflow-hidden bg-navy-900 py-20">
+      <section data-chapter="Peta" ref={demoRef} className="relative overflow-hidden bg-navy-900 py-20">
         <div className="blob-morph absolute -top-24 -left-20 w-80 h-80 bg-navy-700/40 pointer-events-none" aria-hidden="true" />
         <div className="blob-morph-slow absolute -bottom-28 -right-16 w-96 h-96 bg-yellow-500/8 pointer-events-none" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-5">
           <motion.div {...reveal} className="text-center max-w-xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-widest text-yellow-500">Lihat cara kerjanya</p>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-blue-50 mt-3">
+            <h2 data-split className="font-heading font-extrabold text-2xl sm:text-3xl text-blue-50 mt-3">
               Satu peta, <span className="italic text-yellow-500">semua usaha</span> tetanggamu
             </h2>
             <p className="text-blue-300 text-sm mt-2.5">Cari, lihat detail, lalu ikuti rutenya — semua dari satu layar.</p>
@@ -405,15 +531,24 @@ export default function Landing() {
                 <div className="flex items-center gap-1.5 bg-blue-100 rounded-lg px-2.5 py-2 text-navy-500">
                   <Search size={11} /><span className="text-[10px] font-semibold">Cari warung, jasa…</span>
                 </div>
-                {FEATURED.slice(0, 4).map((b) => (
-                  <div key={b.name} className="flex items-center gap-2">
-                    <img src={b.img} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
+                {featured.slice(0, 4).map((b) => (
+                  <div key={b.id} className="flex items-center gap-2">
+                    {b.img
+                      ? <img src={b.img} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
+                      : <span className="w-9 h-9 rounded-lg bg-blue-100 text-navy-500 flex items-center justify-center"><Store size={14} /></span>}
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold truncate">{b.name}</p>
-                      <p className="text-[9px] text-navy-500 flex items-center gap-0.5">
-                        <Star size={8} className="text-yellow-500 fill-yellow-500" /> {b.rating} · {b.dist}
+                      <p className="text-[10px] text-navy-500 flex items-center gap-0.5">
+                        <Star size={8} className="text-yellow-500 fill-yellow-500" /> {b.rating != null ? b.rating.toFixed(1) : '–'} · {b.dist}
                       </p>
                     </div>
+                  </div>
+                ))}
+                {/* kerangka saat belum ada usaha tayang */}
+                {Array.from({ length: Math.max(0, 4 - featured.length) }, (_, i) => (
+                  <div key={`ph-${i}`} className="flex items-center gap-2" aria-hidden="true">
+                    <span className="w-9 h-9 rounded-lg bg-blue-100" />
+                    <span className="flex-1 space-y-1"><span className="block h-2 rounded bg-blue-100" /><span className="block h-2 w-2/3 rounded bg-blue-100" /></span>
                   </div>
                 ))}
               </div>
@@ -453,8 +588,8 @@ export default function Landing() {
                 <div className="absolute right-3 bottom-3 bg-white rounded-xl shadow-lg p-2.5 flex items-center gap-2">
                   <img src={PHOTOS.sate} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
                   <div>
-                    <p className="text-[10px] font-bold">Sate Ayam Bang Jali</p>
-                    <p className="text-[9px] text-navy-500">2.1 km · ±6 menit</p>
+                    <p className="text-[10px] font-bold">{featured[0]?.name ?? 'Usaha terdekat'}</p>
+                    <p className="text-[10px] text-navy-500">{featured[0]?.dist ?? 'Rute & estimasi waktu'}</p>
                   </div>
                   <span className="bg-yellow-500 text-navy-800 text-[9px] font-bold px-2 py-1 rounded-md">Rute</span>
                 </div>
@@ -463,14 +598,13 @@ export default function Landing() {
           </motion.div>
 
           <motion.div {...reveal} className="text-center mt-10">
-            <MotionLink
+            <Link
+              ref={mapCtaRef}
               to="/explore"
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.97 }}
               className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-bold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-yellow-500/25 transition-colors"
             >
               Coba petanya sekarang <ArrowRight size={16} />
-            </MotionLink>
+            </Link>
           </motion.div>
         </div>
       </section>
@@ -494,7 +628,7 @@ export default function Landing() {
           <div className="animate-marquee flex gap-10 whitespace-nowrap font-heading font-bold text-sm w-max">
             {[...Array(2)].map((_, dup) => (
               <div key={dup} className="flex gap-10">
-                {['177 usaha sudah tayang', 'Verifikasi admin ≤ 24 jam', '0% komisi selamanya', 'Pencarian radius 2 km', 'Daftar 10 menit dari HP', '23 promo aktif minggu ini'].map((t) => (
+                {['Info langsung dari pemilik', 'Verifikasi admin ≤ 24 jam', '0% komisi selamanya', 'Pencarian radius 2 km', 'Daftar 10 menit dari HP', 'Promo & status buka real-time'].map((t) => (
                   <span key={t} className="flex items-center gap-10">{t} <span>✱</span></span>
                 ))}
               </div>
@@ -504,11 +638,11 @@ export default function Landing() {
       </div>
 
       {/* ═══ Kategori — grid ikon ═══ */}
-      <section id="kategori" className="max-w-6xl mx-auto px-5 py-16">
+      <section data-chapter="Kategori" id="kategori" className="max-w-6xl mx-auto px-5 py-16">
         <motion.div {...reveal} className="flex items-end justify-between">
           <div>
             <SectionTag n="01" label="Kategori" />
-            <h2 className="font-heading font-extrabold text-2xl mt-3">
+            <h2 data-split className="font-heading font-extrabold text-2xl mt-3">
               <span className="italic text-yellow-600">Jelajahi</span> per kategori
             </h2>
             <p className="text-navy-500 text-sm mt-1.5">Dari sarapan sampai sol sepatu — semua ada di sekitarmu.</p>
@@ -523,6 +657,7 @@ export default function Landing() {
             <motion.div key={c.label} {...scrollReveal(0.2, i * 0.03)} whileHover={{ y: -5 }}>
               <Link
                 to="/explore"
+                data-cursor="Jelajah"
                 className="group flex flex-col items-center gap-4 bg-white hover:bg-yellow-500 border border-blue-200 hover:border-yellow-500 rounded-[1.8rem] py-8 px-4 shadow-sm hover:shadow-xl hover:shadow-yellow-500/30 transition-all duration-300"
               >
                 <span className="w-20 h-20 rounded-full bg-white border border-blue-200 group-hover:border-transparent group-hover:shadow-md flex items-center justify-center transition-all duration-300">
@@ -530,7 +665,7 @@ export default function Landing() {
                 </span>
                 <div className="text-center">
                   <p className="font-heading font-bold text-sm text-navy-800">{c.label}</p>
-                  <p className="text-xs text-navy-500 group-hover:text-navy-700 mt-0.5 transition-colors">{c.count} usaha</p>
+                  <p className="text-xs text-navy-500 group-hover:text-navy-700 mt-0.5 transition-colors">Lihat di peta</p>
                 </div>
               </Link>
             </motion.div>
@@ -545,26 +680,26 @@ export default function Landing() {
       </section>
 
       {/* ═══ 02 Lagi rame — filter kategori interaktif ═══ */}
-      <TrendingSection onSelect={setSelected} />
+      <div data-chapter="Lagi rame"><TrendingSection onSelect={setSelected} /></div>
 
       {/* ═══ 03 Kenapa bisa dipercaya — bento grid verifikasi & keamanan ═══ */}
-      <TrustSection />
+      <div data-chapter="Terpercaya"><TrustSection /></div>
 
       {/* ═══ 04 Perjalanan usaha — milestone interaktif + kisah pencapaian ═══ */}
-      <JourneySection />
+      <div data-chapter="Perjalanan"><JourneySection /></div>
 
       {/* ═══ Cerita foto: scroll-driven image storytelling (4 foto) ═══ */}
-      <PhotoStory />
+      <div data-chapter="Cerita"><PhotoStory /></div>
 
       {/* ═══ CTA ═══ */}
-      <section className="bg-blue-50 border-t border-blue-200">
+      <section data-chapter="Mulai" className="bg-blue-50 border-t border-blue-200">
         <div className="max-w-6xl mx-auto px-5 py-16">
         <motion.div {...reveal} className="relative overflow-hidden rounded-3xl">
           <img src={PHOTOS.mie} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-navy-900/80" />
           <div className="relative px-8 py-14 sm:px-14 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="text-center sm:text-left">
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-blue-50">
+              <h2 data-split className="font-heading font-extrabold text-2xl sm:text-3xl text-blue-50">
                 Usahamu layak <span className="bg-yellow-500 text-navy-800 px-2 rounded-lg">ditemukan.</span>
               </h2>
               <p className="text-blue-300 text-sm mt-2 flex items-center justify-center sm:justify-start gap-1.5">
@@ -572,12 +707,12 @@ export default function Landing() {
               </p>
             </div>
             <MotionLink
-              to={user && user.role !== 'admin' ? (hasBusiness ? '/dashboard' : '/daftar-usaha') : '/register'}
+              to={!user ? '/register' : user.role === 'admin' ? '/admin' : '/daftar-usaha'}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
               className="shrink-0 flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold px-7 py-4 rounded-full shadow-lg shadow-yellow-500/25 transition-colors"
             >
-              {hasBusiness && user?.role !== 'admin' ? <><LayoutGrid size={18} /> Dashboard</> : <><Store size={18} /> Daftarkan Usaha</>}
+              {!user ? <><Store size={18} /> Buat Akun Dulu</> : user.role === 'admin' ? <><LayoutGrid size={18} /> Dashboard</> : <><Store size={18} /> Daftarkan Usaha</>}
             </MotionLink>
           </div>
         </motion.div>
@@ -586,9 +721,9 @@ export default function Landing() {
 
       {/* ═══ Newsletter band ═══ */}
       <section className="bg-blue-50 border-t border-blue-200">
-        <div className="max-w-6xl mx-auto px-5 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div data-reveal className="max-w-6xl mx-auto px-5 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="text-center sm:text-left">
-            <h2 className="font-heading font-extrabold text-xl">Dapatkan info promo di sekitarmu</h2>
+            <h2 data-split className="font-heading font-extrabold text-xl">Dapatkan info promo di sekitarmu</h2>
             <p className="text-navy-500 text-sm mt-1">Seminggu sekali, langsung ke email. Tanpa spam.</p>
           </div>
           <form onSubmit={(e) => e.preventDefault()} className="flex w-full sm:w-auto items-center gap-2 bg-white border border-blue-300 rounded-full p-1.5 pl-4 focus-within:border-navy-600 transition-colors">
@@ -605,60 +740,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ═══ Footer bidang kuning ala Broccoli ═══ */}
-      <footer className="relative overflow-hidden bg-yellow-500 text-navy-800">
-        {/* liquid shape di bidang kuning */}
-        <div className="blob-morph-slow absolute -top-14 -right-14 w-64 h-64 bg-navy-800/10 pointer-events-none" aria-hidden="true" />
-        <div className="blob-morph absolute -bottom-20 -left-10 w-56 h-56 bg-white/20 pointer-events-none" aria-hidden="true" />
-        <div className="relative max-w-6xl mx-auto px-5 pt-12 pb-10">
-          {/* logo di tengah */}
-          <div className="flex flex-col items-center gap-2">
-            <span className="bg-navy-800 text-yellow-500 p-3 rounded-2xl"><MapPin size={26} /></span>
-            <span className="font-heading font-extrabold text-2xl">PesanLokal</span>
-            <p className="text-navy-700 text-sm">Diisi pemilik · Diverifikasi admin · Ditemukan tetangga</p>
-          </div>
-
-          {/* kolom info ringkas */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mt-12 text-sm">
-            <div>
-              <p className="font-heading font-bold uppercase tracking-wide text-xs mb-3">Alamat</p>
-              <p className="text-navy-700 leading-relaxed">Jakarta, Indonesia<br />Kelurahan Pilot Project</p>
-            </div>
-            <div>
-              <p className="font-heading font-bold uppercase tracking-wide text-xs mb-3">Kontak</p>
-              <p className="text-navy-700 leading-relaxed">+62 812-0000-0000<br />halo@pesanlokal.id</p>
-            </div>
-            <div>
-              <p className="font-heading font-bold uppercase tracking-wide text-xs mb-3">Media Sosial</p>
-              <div className="flex gap-2">
-                {[Globe, MessageCircle, Mail, Phone].map((Icon, i) => (
-                  <a key={i} href="#" className="bg-navy-800 hover:bg-navy-700 text-yellow-500 p-2 rounded-full transition-colors" aria-label="Media sosial">
-                    <Icon size={14} />
-                  </a>
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="font-heading font-bold uppercase tracking-wide text-xs mb-3">Navigasi</p>
-              <ul className="space-y-1.5 text-navy-700">
-                <li><Link to="/explore" className="hover:text-navy-900 font-medium transition-colors">Peta Usaha</Link></li>
-                <li><Link to="/register" className="hover:text-navy-900 font-medium transition-colors">Daftarkan Usaha</Link></li>
-                <li><Link to="/dashboard" className="hover:text-navy-900 font-medium transition-colors">Dashboard Usaha</Link></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        {/* bottom bar navy */}
-        <div className="bg-navy-800 text-blue-300">
-          <div className="max-w-6xl mx-auto px-5 py-4 text-xs flex flex-col sm:flex-row justify-between gap-2">
-            <span>© 2026 PesanLokal — Techcomfest 2027</span>
-            <div className="flex gap-5">
-              <a href="#" className="hover:text-yellow-500 transition-colors">Kebijakan Privasi</a>
-              <a href="#" className="hover:text-yellow-500 transition-colors">Syarat & Ketentuan</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       {/* ═══ Modal detail usaha — dibuka dari kartu "Lagi rame" ═══ */}
       <AnimatePresence>
@@ -701,7 +783,7 @@ export default function Landing() {
               <div className="p-5">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   <span className="flex items-center gap-1 bg-blue-100 text-navy-700 font-bold px-2.5 py-1.5 rounded-lg">
-                    <Star size={12} className="text-yellow-500 fill-yellow-500" /> {selected.rating} ({selected.reviews} ulasan)
+                    <Star size={12} className="text-yellow-500 fill-yellow-500" /> {selected.rating != null ? selected.rating.toFixed(1) : 'Belum ada rating'} ({selected.reviews} ulasan)
                   </span>
                   <span className="flex items-center gap-1 bg-blue-100 text-navy-700 font-semibold px-2.5 py-1.5 rounded-lg">
                     <MapPin size={12} /> {selected.dist}

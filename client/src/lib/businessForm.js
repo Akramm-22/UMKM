@@ -198,7 +198,7 @@ export function toForm(r) {
   };
 }
 
-// record (lokal/API/demo) → bentuk yang dipakai peta & panel detail konsumen
+// record dari API → bentuk yang dipakai peta & panel detail konsumen
 export function toPlace(r) {
   const photos = r.photos ?? {};
   const gallery = [
@@ -224,9 +224,7 @@ export function documentsOf(r) {
     { type: 'Foto tampak depan', url: p.front ?? r.photo_url ?? null, required: true },
     { type: 'Foto kondisi tempat', url: p.interior ?? null, required: true },
     ...(products.length ? products.map((url, i) => ({ type: `Foto produk ${i + 1}`, url })) : [{ type: 'Foto produk', url: null }]),
-    r.owner_id_doc === 'demo-ktp'
-      ? { type: 'KTP pemilik', kind: 'ktp', private: true }
-      : { type: 'KTP pemilik', url: r.owner_id_doc ?? null, private: true },
+    { type: 'KTP pemilik', url: r.owner_id_doc ?? null, private: true },
   ];
 }
 

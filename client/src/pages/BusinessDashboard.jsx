@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Circle, useMap } from 'react-leaflet';
 import L from 'leaflet';
@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye, Search, PhoneCall, Megaphone, X, CheckCircle2, Hourglass, BadgeCheck, Ban, PencilLine, Plus, Home, RadioTower, Store,
   MessageSquare, MapPin, ArrowRight, Star, Trash2, Phone, Globe, AtSign, Wallet, ChevronRight, Sparkles,
-  Loader2, AlertTriangle, FileClock, MoreHorizontal, ExternalLink, Info, ChevronDown,
+  Loader2, AlertTriangle, FileClock, MoreHorizontal, ExternalLink, ChevronDown,
 } from 'lucide-react';
 import ProfileMenu from '../components/ProfileMenu.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -16,6 +16,7 @@ import { PAYMENT_OPTIONS, AMENITY_OPTIONS, labelOf } from '../lib/businessForm.j
 import {
   fetchMyBusinesses, updateOps, removeBusiness, fetchOwnerReviews, activityOf, completeness, catMeta, reviewReasons,
 } from '../lib/myBusinesses.js';
+import { useCountTo, useStaggerIn, useTilt } from '../lib/gsap.js';
 
 const STATUS = {
   approved: { label: 'Tayang', cls: 'bg-success/10 text-success', dot: 'bg-success', icon: BadgeCheck },
@@ -114,6 +115,42 @@ function OpenToggle({ b, busy, onToggle }) {
   );
 }
 
+// kartu ringkasan: angka berhitung, bilah porsi terhadap total, sedikit miring saat disorot
+function StatTile({ code, label, value, total, icon: Icon, color, hero = false, onClick }) {
+  const numRef = useCountTo(value);
+  const tiltRef = useTilt(4);
+  const share = total ? Math.round((value / total) * 100) : 0;
+  return (
+    <button
+      ref={tiltRef}
+      data-rise
+      type="button"
+      onClick={onClick}
+      className={`group relative overflow-hidden text-left rounded-2xl p-4 sm:p-5 transition-shadow will-change-transform ${hero
+        ? 'bg-navy-800 text-blue-50 shadow-plate hover:shadow-xl hover:shadow-navy-900/30'
+        : 'bg-white border border-blue-200 hover:shadow-lg hover:shadow-navy-800/5'}`}
+    >
+      {hero && <span className="pointer-events-none absolute inset-0 bg-contour-dark opacity-50" aria-hidden="true" />}
+      <span className="relative flex items-center justify-between">
+        <span className={`font-mono text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded ${hero ? 'bg-yellow-500 text-navy-900' : 'bg-navy-800 text-yellow-400'}`}>{code}</span>
+        <span className="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:-rotate-6 group-hover:scale-110" style={{ background: hero ? 'rgba(255,201,20,.14)' : `${color}14`, color: hero ? '#FFC914' : color }}><Icon size={16} /></span>
+      </span>
+      <span className="relative flex items-baseline gap-1.5 mt-4">
+        <span ref={numRef} className="font-data font-bold text-3xl tabular-nums">0</span>
+        {total > 0 && <span className={`font-mono text-[11px] ${hero ? 'text-blue-300' : 'text-navy-500'}`}>/ {total}</span>}
+      </span>
+      <span className={`relative block text-[11px] font-semibold mt-0.5 ${hero ? 'text-blue-200' : 'text-navy-500'}`}>{label}</span>
+      <span className={`relative mt-3 block h-1.5 rounded-full overflow-hidden ${hero ? 'bg-white/10' : 'bg-blue-100'}`} aria-hidden="true">
+        <span className="block h-full rounded-full origin-left transition-transform duration-700 ease-out" style={{ transform: `scaleX(${share / 100})`, background: hero ? '#FFC914' : color }} />
+      </span>
+      <span className={`relative mt-1.5 flex items-center justify-between font-mono text-[10px] ${hero ? 'text-blue-300' : 'text-navy-500'}`}>
+        <span>{share}% dari total</span>
+        <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+      </span>
+    </button>
+  );
+}
+
 function Empty({ icon: Icon = Store, title, text, action }) {
   return (
     <div className="text-center py-14 px-6">
@@ -129,6 +166,7 @@ function AddButton({ className = '', label = 'Tambah Usaha' }) {
   return (
     <Link
       to="/daftar-usaha"
+      data-magnetic
       className={`group inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-sm font-heading font-bold pl-3 pr-4 py-2.5 rounded-xl shadow-lg shadow-yellow-500/25 active:translate-y-px transition-colors ${className}`}
     >
       <span className="w-6 h-6 rounded-lg bg-navy-900 text-yellow-400 flex items-center justify-center transition-transform group-hover:rotate-90"><Plus size={14} strokeWidth={3} /></span>
@@ -257,25 +295,17 @@ function DetailDrawer({ b, onClose, onUpdate, onDelete }) {
         </div>
 
         <div className="border-t border-blue-100 p-4 flex flex-wrap gap-2">
-          {b.editId != null ? (
-            <Link to={`/daftar-usaha?edit=${b.editId}`} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-blue-50 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
-              <PencilLine size={14} /> {b.status === 'rejected' ? 'Perbaiki & ajukan ulang' : 'Edit data'}
-            </Link>
-          ) : (
-            <span className="flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-100 text-navy-500 text-xs font-bold px-4 py-2.5 rounded-xl" title="Data contoh akun demo">
-              <Info size={14} /> Data contoh tidak dapat diedit
-            </span>
-          )}
+          <Link to={`/daftar-usaha?edit=${b.editId}`} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-blue-50 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
+            <PencilLine size={14} /> {b.status === 'rejected' ? 'Perbaiki & ajukan ulang' : 'Edit data'}
+          </Link>
           {b.status === 'approved' && (
             <button type="button" onClick={() => onUpdate(b)} className="inline-flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
               <RadioTower size={14} /> Update
             </button>
           )}
-          {b.source !== 'demo' && (
-            <button type="button" onClick={() => onDelete(b)} className="inline-flex items-center gap-1.5 text-danger hover:bg-danger/10 ring-1 ring-danger/30 text-xs font-bold px-3 py-2.5 rounded-xl transition-colors" aria-label={`Hapus ${b.name}`}>
-              <Trash2 size={14} />
-            </button>
-          )}
+          <button type="button" onClick={() => onDelete(b)} className="inline-flex items-center gap-1.5 text-danger hover:bg-danger/10 ring-1 ring-danger/30 text-xs font-bold px-3 py-2.5 rounded-xl transition-colors" aria-label={`Hapus ${b.name}`}>
+            <Trash2 size={14} />
+          </button>
         </div>
       </motion.aside>
     </motion.div>
@@ -373,6 +403,8 @@ export default function BusinessDashboard() {
   const [filter, setFilter] = useState('semua');
   const [q, setQ] = useState('');
   const [revBiz, setRevBiz] = useState('semua');
+  const statsRef = useRef(null);
+  useStaggerIn(statsRef, [view, state]);
 
   const go = useCallback((v, extra = {}) => {
     const next = new URLSearchParams(params);
@@ -475,7 +507,7 @@ export default function BusinessDashboard() {
         exit={{ opacity: 0, scale: 0.96 }}
         className="group bg-white border border-blue-200 rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-navy-800/10 hover:-translate-y-0.5 transition-all duration-300 flex flex-col"
       >
-        <button type="button" onClick={() => setDetail(b)} className="relative h-36 overflow-hidden text-left" aria-label={`Lihat detail ${b.name}`}>
+        <button type="button" onClick={() => setDetail(b)} data-cursor="Detail" className="relative h-36 overflow-hidden text-left" aria-label={`Lihat detail ${b.name}`}>
           <Cover b={b} className="w-full h-full transition-transform duration-700 group-hover:scale-105" />
           <span className="absolute inset-0 bg-gradient-to-t from-navy-900/60 via-transparent to-transparent" />
           <StatusBadge status={b.status} className="absolute top-3 left-3 !bg-white/95 shadow" />
@@ -516,7 +548,7 @@ export default function BusinessDashboard() {
         <div className="flex items-center gap-2">
           <Link to="/" className="flex items-center gap-2 font-heading font-extrabold text-base text-blue-50">
             <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={14} /></span>
-            PesanLokal<span className="text-yellow-500">.</span>
+            <span>PesanLokal<span className="text-yellow-500">.</span></span>
           </Link>
           <span className="text-[9px] font-bold uppercase tracking-widest text-navy-500 mt-0.5">Usaha</span>
           <ProfileMenu className="ml-auto" logoutTo="/login" />
@@ -535,7 +567,7 @@ export default function BusinessDashboard() {
         <div className="blob-morph absolute -top-16 -right-16 w-48 h-48 bg-yellow-500/10 pointer-events-none" aria-hidden="true" />
         <Link to="/" className="relative flex items-center gap-2 font-heading font-extrabold text-lg text-blue-50">
           <span className="bg-yellow-500 text-navy-800 p-1.5 rounded-full"><MapPin size={16} /></span>
-          PesanLokal<span className="text-yellow-500">.</span>
+          <span>PesanLokal<span className="text-yellow-500">.</span></span>
         </Link>
         <p className="relative text-[10px] font-bold uppercase tracking-widest text-navy-500 mt-1.5 ml-0.5">Dashboard Pelaku Usaha</p>
 
@@ -614,27 +646,14 @@ export default function BusinessDashboard() {
                 {/* ═══ HOME ═══ */}
                 {view === 'home' && (
                   <div className="mt-6 space-y-4 pb-8">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div ref={statsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       {[
-                        { k: 'semua', label: 'Total usaha', value: counts.semua, icon: Store, color: '#16294F' },
-                        { k: 'approved', label: 'Tayang di peta', value: counts.approved, icon: BadgeCheck, color: '#2E9E6B' },
-                        { k: 'pending', label: 'Menunggu verifikasi', value: counts.pending, icon: Hourglass, color: '#E6B000' },
-                        { k: 'rejected', label: 'Perlu perbaikan', value: counts.rejected, icon: Ban, color: '#E05252' },
-                      ].map((c, i) => (
-                        <motion.button
-                          key={c.k}
-                          type="button"
-                          {...rise(0.04 * i)}
-                          onClick={() => { setFilter(c.k); go('usaha'); }}
-                          className="group text-left bg-white border border-blue-200 rounded-2xl p-4 hover:border-navy-500/40 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-navy-800/5 transition-all"
-                        >
-                          <span className="flex items-center justify-between">
-                            <span className="w-9 h-9 rounded-xl flex items-center justify-center transition-transform group-hover:-rotate-6" style={{ background: `${c.color}14`, color: c.color }}><c.icon size={18} /></span>
-                            <ChevronRight size={15} className="text-navy-500/50 transition-transform group-hover:translate-x-0.5" />
-                          </span>
-                          <p className="font-data font-bold text-2xl mt-3">{c.value}</p>
-                          <p className="text-[11px] text-navy-500 font-semibold">{c.label}</p>
-                        </motion.button>
+                        { k: 'approved', code: 'U1', label: 'Tayang di peta', value: counts.approved, icon: BadgeCheck, color: '#2E9E6B', hero: true },
+                        { k: 'pending', code: 'U2', label: 'Menunggu verifikasi', value: counts.pending, icon: Hourglass, color: '#E6B000' },
+                        { k: 'rejected', code: 'U3', label: 'Perlu perbaikan', value: counts.rejected, icon: Ban, color: '#E05252' },
+                        { k: 'semua', code: 'U4', label: 'Total usaha', value: counts.semua, icon: Store, color: '#16294F' },
+                      ].map((c) => (
+                        <StatTile key={c.k} {...c} total={counts.semua} onClick={() => { setFilter(c.k); go('usaha'); }} />
                       ))}
                     </div>
 
@@ -658,7 +677,7 @@ export default function BusinessDashboard() {
                                   <p className="text-sm font-bold truncate">{b.name}</p>
                                   <p className="text-[11px] text-navy-500 truncate">{b.subcategory ?? catMeta(b.category).label} · diperbarui {ago(b.updated_at)}</p>
                                 </button>
-                                <StatusBadge status={b.status} className="hidden sm:inline-flex" />
+                                <span className="hidden sm:inline-flex"><StatusBadge status={b.status} /></span>
                                 <span className={`sm:hidden w-2 h-2 rounded-full ${statusOf(b.status).dot}`} aria-label={statusOf(b.status).label} />
                               </li>
                             ))}
@@ -801,7 +820,7 @@ export default function BusinessDashboard() {
                                 ))}
                               </div>
                               <p className="text-[10px] text-navy-500 mt-2.5">
-                                {selected.metrics ? 'Aktivitas tercatat dalam 7 hari terakhir.' : 'Statistik belum tersedia untuk usaha demo.'}
+                                {selected.metrics ? 'Aktivitas tercatat dalam 7 hari terakhir.' : 'Statistik akan muncul setelah usaha dilihat konsumen.'}
                               </p>
                             </div>
                           </motion.div>
@@ -890,7 +909,7 @@ export default function BusinessDashboard() {
                         const rs = reviews.filter((r) => revBiz === 'semua' || r.bizKey === revBiz);
                         if (!rs.length) return <Empty icon={MessageSquare} title="Belum ada ulasan" text="Ulasan konsumen untuk usahamu yang tayang akan muncul di sini." />;
                         return (
-                          <ul className="divide-y divide-blue-100">
+                          <ul data-reveal data-reveal-stagger className="divide-y divide-blue-100">
                             {rs.map((r) => (
                               <li key={`${r.bizKey}-${r.id}`} className="px-5 py-4">
                                 <div className="flex items-center gap-2.5">

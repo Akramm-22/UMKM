@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { CircleNotch, Check } from '@phosphor-icons/react';
 
 // Komponen dasar sistem desain "Kartografi Kampung"
@@ -22,15 +22,14 @@ export function Button({ variant = 'primary', size = 'md', state = 'idle', icon:
       disabled={busy || props.disabled}
       className={`group inline-flex items-center font-heading font-bold rounded-xl transition-[transform,box-shadow,background-color,filter] duration-150 active:translate-y-[2px] active:shadow-none disabled:opacity-60 disabled:active:translate-y-0 ${BTN[variant]} ${SIZE[size]} ${className}`}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {busy ? (
-          <motion.span key="l" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}><CircleNotch size={16} weight="bold" className="animate-spin" /></motion.span>
-        ) : state === 'success' ? (
-          <motion.span key="s" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0.5, opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}><Check size={16} weight="bold" /></motion.span>
-        ) : Icon ? (
-          <motion.span key="i" initial={false} exit={{ opacity: 0 }} className="flex transition-transform group-hover:-rotate-6 group-hover:scale-110"><Icon size={size === 'sm' ? 15 : 17} weight="duotone" /></motion.span>
-        ) : null}
-      </AnimatePresence>
+      {/* tanpa AnimatePresence: pergantian state cepat sempat membuat ikon tertahan kosong */}
+      {busy ? (
+        <span key="l" className="flex animate-pop"><CircleNotch size={16} weight="bold" className="animate-spin" /></span>
+      ) : state === 'success' ? (
+        <span key="s" className="flex animate-pop"><Check size={16} weight="bold" /></span>
+      ) : Icon ? (
+        <span key="i" className="flex transition-transform group-hover:-rotate-6 group-hover:scale-110"><Icon size={size === 'sm' ? 15 : 17} weight="duotone" /></span>
+      ) : null}
       {children}
     </button>
   );

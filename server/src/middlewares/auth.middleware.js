@@ -31,6 +31,14 @@ export async function requireAuth(req, res, next) {
   next();
 }
 
+// akun lama tanpa email lolos requireAuth, tetapi pendaftaran usaha wajib email yang sudah diverifikasi
+export function requireVerifiedEmail(req, res, next) {
+  if (!req.user?.email || !req.user.email_verified_at) {
+    return res.status(403).json({ code: 'EMAIL_NOT_VERIFIED', message: 'Verifikasi email akunmu sebelum mendaftarkan usaha.', verification_required: true, email: req.user?.email ?? null });
+  }
+  next();
+}
+
 export function requireAdmin(req, res, next) {
   if (req.user?.role !== 'admin') {
     return res.status(403).json({ message: 'Hanya admin yang boleh mengakses' });

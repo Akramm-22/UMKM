@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Link } from 'react-router-dom';
 import {
-  Storefront, Hourglass, UsersThree, Flag, Star, Users, TrendUp, TrendDown, Minus, ArrowsClockwise, Database, Flask,
+  Storefront, Hourglass, UsersThree, Flag, Star, Users, TrendUp, TrendDown, Minus, ArrowsClockwise, Database,
   WarningOctagon, ForkKnife, Wrench, Basket, ClipboardText, ChatCircleDots, CaretRight, MapTrifold, SealCheck, Signpost as SignIcon,
 } from '@phosphor-icons/react';
 import { fetchOverview } from '../../lib/adminStats.js';
@@ -124,18 +124,17 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
   const within = ages.filter((h) => h <= sla).length;
   const slaPct = ages.length ? (within / ages.length) * 100 : 100;
   const updated = new Date(d.generatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  const isDb = d.source === 'database';
 
   const BOARD = [
     { code: 'U1', icon: Storefront, label: 'Usaha tayang', value: b.approved ?? 0, k: k('approvals'), note: 'disetujui', color: '#2E9E6B' },
     { code: 'U2', icon: Hourglass, label: 'Menunggu verifikasi', short: 'Menunggu', value: b.pending ?? 0, k: k('submissions'), note: 'pengajuan', color: '#FFC914', invert: true },
     { code: 'P1', icon: UsersThree, label: 'Produsen', value: d.users.producers ?? 0, k: k('submissions'), note: 'pengajuan', color: '#4A90D9' },
-    { code: 'P2', icon: Users, label: 'Konsumen', value: d.users.consumers ?? 0, k: k('users'), note: 'pengguna baru', color: '#8B5CF6' },
+    { code: 'P2', icon: Users, label: 'Belum punya usaha', value: d.users.consumers ?? 0, k: k('users'), note: 'akun pelaku baru', color: '#8B5CF6' },
     { code: 'L1', icon: Flag, label: 'Laporan terbuka', value: d.reports.open ?? 0, k: k('reports'), note: 'laporan', color: '#E05252', invert: true },
     { code: 'R1', icon: Star, label: 'Ulasan', value: d.reviews.total ?? 0, k: k('reviews'), note: 'ulasan', color: '#E6B000' },
   ];
 
-  const series = SERIES.filter((s) => isDb || s.key !== 'users');
+  const series = SERIES;
   const activeSeries = series.filter((s) => !hidden[s.key]);
   const anyActivity = activeSeries.some((s) => cur.some((x) => x[s.key] > 0));
   const heat = cur.map((x) => {
@@ -165,8 +164,8 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
             <div className="pointer-events-none absolute inset-0 bg-contour-dark opacity-70" aria-hidden="true" />
             <div className="relative flex items-center justify-between gap-3">
               <span className="font-data text-[11px] font-bold tracking-[0.22em] text-yellow-400">RUANG KENDALI</span>
-              <span className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full ring-1 ${isDb ? 'ring-success/40 text-emerald-300 bg-success/10' : 'ring-white/15 text-blue-200 bg-white/5'}`}>
-                {isDb ? <><StatusDot pulse /> <Database size={13} weight="duotone" /> Database</> : <><StatusDot color="#8FBEDC" /> <Flask size={13} weight="duotone" /> Mode demo</>}
+              <span className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full ring-1 ring-success/40 text-emerald-300 bg-success/10">
+                <StatusDot pulse /> <Database size={13} weight="duotone" /> Database
               </span>
             </div>
 

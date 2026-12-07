@@ -1,39 +1,41 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
-import { demoBusinessCount } from '../lib/myBusinesses.js';
 
 const AuthContext = createContext(null);
 
-const DEMO_USERS = {
-  konsumen: { id: -1, name: 'Rafi (Demo)', role: 'user', persona: 'konsumen', demo: true },
-  pelaku: { id: -2, name: 'Bu Siti (Demo)', role: 'user', persona: 'pelaku', demo: true },
-  admin: { id: -3, name: 'Andi (Demo)', role: 'admin', persona: 'admin', demo: true },
-};
+const personaOf = (u) => (u.role === 'admin' ? 'admin' : 'pelaku');
 
-// akun dummy per role — bisa login lewat form tanpa database
-export const DUMMY_ACCOUNTS = [
-  { phone: '081111111111', password: 'konsumen123', label: 'Konsumen', user: DEMO_USERS.konsumen },
-  { phone: '082222222222', password: 'pelaku123', label: 'Pelaku Usaha', user: DEMO_USERS.pelaku },
-  { phone: '083333333333', password: 'admin123', label: 'Admin', user: DEMO_USERS.admin },
-];
-
-const personaOf = (u) => (u.role === 'admin' ? 'admin' : u.account_type === 'pelaku' || u.business_count > 0 ? 'pelaku' : 'konsumen');
-
-// tujuan akun demo dihitung dari data perangkat (pengganti DB saat server tidak tersambung)
-function demoLanding(u) {
-  if (u.role === 'admin') return '/admin';
-  if (u.persona !== 'pelaku') return '/explore';
-  return demoBusinessCount(u) > 0 ? '/dashboard' : '/usaha';
+// sesi hanya sah bila ada token dari server; sisa sesi lama tanpa token (mis. akun demo) dibuang
+function storedUser() {
+  const token = localStorage.getItem('pl_token');
+  const saved = JSON.parse(localStorage.getItem('pl_user') ?? 'null');
+  if (!token || !saved?.id || saved.demo || saved.id < 0) {
+    localStorage.removeItem('pl_user');
+    localStorage.removeItem('pl_token');
+    return null;
+  }
+  return saved;
 }
 
+export const authHeader = () => {
+  const token = localStorage.getItem('pl_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('pl_user') ?? 'null'));
+  const [user, setUser] = useState(storedUser);
 
   const persist = (u, token) => {
     localStorage.setItem('pl_user', JSON.stringify(u));
     if (token) localStorage.setItem('pl_token', token);
     setUser(u);
   };
+
+  const clearSession = useCallback(() => {
+    localStorage.removeItem('pl_user');
+    localStorage.removeItem('pl_token');
+    setUser(null);
+  }, []);
 
   const fromServer = (data) => {
     if (!data?.token || !data?.user?.id) throw new Error('Respons sesi dari server tidak lengkap.');
@@ -43,22 +45,16 @@ export function AuthProvider({ children }) {
     return { ...u, landing };
   };
 
-  const login = async (phone, password) => {
-    // akun dummy dicek lebih dulu agar login berfungsi tanpa database
-    const dummy = DUMMY_ACCOUNTS.find((a) => a.phone === phone.trim() && a.password === password);
-    if (dummy) {
-      localStorage.removeItem('pl_token');
-      persist(dummy.user);
-      return { ...dummy.user, landing: demoLanding(dummy.user) };
-    }
-    const identifier = phone.trim();
-    const credentials = identifier.includes('@') ? { email: identifier, password } : { phone: identifier, password };
+  const login = async (identifier, password) => {
+    const id = identifier.trim();
+    const credentials = id.includes('@') ? { email: id, password } : { phone: id, password };
     const { data } = await axios.post('/api/auth/login', credentials);
     return fromServer(data);
   };
 
-  const register = async (name, phone, password, accountType = 'konsumen', email) => {
-    const { data } = await axios.post('/api/auth/register', { name, phone, email, password, account_type: accountType });
+  // pendaftaran publik selalu membuat akun pelaku usaha; role ditentukan server
+  const register = async (name, phone, password, email) => {
+    const { data } = await axios.post('/api/auth/register', { name, phone, email, password });
     // Pendaftaran belum membuat sesi. JWT hanya disimpan setelah kode email diterima server.
     return data;
   };
@@ -73,40 +69,37 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  // status akun terbaru dari server (jumlah usaha, jenis akun) — dipakai halaman pelaku usaha
+  // status akun terbaru dari server (role, jumlah usaha); sesi yang dicabut server langsung diakhiri
   const refreshProfile = useCallback(async () => {
-    const current = JSON.parse(localStorage.getItem('pl_user') ?? 'null');
-    if (!current) return null;
-    const token = localStorage.getItem('pl_token');
-    if (current.demo || !token) return { ...current, business_count: demoBusinessCount(current), landing: demoLanding(current) };
-    const { data } = await axios.get('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } });
-    const { landing, ...rest } = data;
-    const u = { ...current, ...rest, persona: personaOf(rest) };
-    persist(u);
-    return { ...u, landing };
-  }, []);
+    const current = storedUser();
+    if (!current) { setUser(null); return null; }
+    try {
+      const { data } = await axios.get('/api/auth/me', { headers: authHeader() });
+      const { landing, ...rest } = data;
+      const u = { ...current, ...rest, persona: personaOf(rest) };
+      localStorage.setItem('pl_user', JSON.stringify(u));
+      setUser(u);
+      return { ...u, landing };
+    } catch (error) {
+      if ([401, 403].includes(error.response?.status)) clearSession();
+      throw error;
+    }
+  }, [clearSession]);
 
-  const loginDemo = (persona) => {
-    const u = DEMO_USERS[persona];
-    localStorage.removeItem('pl_token');
-    persist(u);
-    return u;
-  };
+  // validasi sesi tersimpan sekali saat aplikasi dibuka
+  useEffect(() => {
+    if (localStorage.getItem('pl_token')) refreshProfile().catch(() => {});
+  }, [refreshProfile]);
 
-  // pengguna yang baru mendaftarkan usaha otomatis menjadi pelaku usaha
-  const becomePelaku = () => {
-    if (!user || user.role === 'admin' || user.persona === 'pelaku') return;
-    persist({ ...user, persona: 'pelaku' });
-  };
-
-  const logout = () => {
-    localStorage.removeItem('pl_user');
-    localStorage.removeItem('pl_token');
-    setUser(null);
+  const logout = async () => {
+    const headers = authHeader();
+    clearSession();
+    // token_version di server dinaikkan sehingga token lama tidak bisa dipakai lagi
+    if (headers.Authorization) await axios.post('/api/auth/logout', null, { headers }).catch(() => {});
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, verifyOtp, resendOtp, loginDemo, logout, becomePelaku, refreshProfile }}>
+    <AuthContext.Provider value={{ user, login, register, verifyOtp, resendOtp, logout, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

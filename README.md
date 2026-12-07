@@ -13,7 +13,7 @@ npm run install:all
 npm run env:init
 ```
 
-Perintah tersebut memasang dependensi root, backend, dan frontend dari lockfile; lalu membuat **`server/.env` dan `client/.env`**. File `.env` yang sudah ada dipertahankan. Isi koneksi database serta SMTP di `server/.env` sebelum melanjutkan:
+Perintah tersebut memasang dependensi root, backend, dan frontend dari lockfile; lalu membuat **`server/.env` dan `client/.env`**. File `.env` yang sudah ada dipertahankan. Isi koneksi database, SMTP, dan data admin (`ADMIN_*`) di `server/.env` sebelum melanjutkan:
 
 ```powershell
 npm run db:push --prefix server
@@ -21,15 +21,17 @@ npm run email:check --prefix server
 npm run dev
 ```
 
+`db:push` menjalankan migrasi lalu membuat **satu-satunya akun admin** dari `ADMIN_*` (jika belum ada). Seeder dapat dijalankan ulang dengan `npm run db:seed-admin --prefix server` tanpa membuat admin ganda.
+
 Buka **http://localhost:5173**. API berjalan di **http://localhost:5000/api**. `email:check` memeriksa koneksi dan autentikasi SMTP; pengiriman nyata diuji lewat pendaftaran dan OTP yang diterima di kotak masuk.
 
 Panduan lengkap: **[SETUP.md](SETUP.md)** · [Backend](server/README.md) · [Kontrak API](server/API.md) · [Frontend](client/README.md).
 
 ## Akun dan OTP
 
-Pendaftaran konsumen maupun pelaku usaha meminta nama, nomor HP, email, dan password. Server mengirim kode 6 digit; sesi login baru dibuat setelah kode benar. Halaman daftar menyediakan verifikasi, kirim ulang, hitung mundur, dan pemulihan jika pengiriman gagal. Login menerima nomor HP atau email. Akun belum terverifikasi diarahkan kembali ke langkah OTP.
+Pendaftaran publik hanya untuk **pelaku usaha** dan meminta nama, nomor HP, email, dan password (minimal 8 karakter berisi huruf dan angka). Server mengirim kode 6 digit lewat SMTP; sesi login baru dibuat setelah kode benar. Halaman daftar menyediakan verifikasi, kirim ulang, hitung mundur, dan pemulihan jika pengiriman gagal. Login menerima nomor HP atau email. Akun belum terverifikasi diarahkan kembali ke langkah OTP.
 
-Akun demo tetap tersedia untuk melihat contoh tampilan. Akun demo dan data perangkat bukan akun/database produksi. Untuk mencoba alur sebenarnya, buat akun baru dengan email yang dapat menerima pesan.
+Tidak ada akun demo atau data contoh. Admin hanya satu dan dibuat oleh seeder dari environment; kredensialnya tidak ditampilkan di aplikasi. Semua data akun dan usaha berasal dari database.
 
 Supabase dipakai sebagai **database PostgreSQL**; autentikasi, JWT, dan OTP dikelola backend Express. Proyek ini tidak membutuhkan `SUPABASE_ANON_KEY` atau `SUPABASE_SERVICE_ROLE_KEY` di frontend.
 

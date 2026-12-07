@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { pool } from '../db.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { profileOf } from './auth.routes.js';
+import { PHONE_PATTERN } from '../validators/account.js';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60_000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -24,14 +25,15 @@ router.patch('/me', requireAuth, limiter, async (req, res) => {
     values.name = body.name.trim();
   }
   if (Object.hasOwn(body, 'phone')) {
-    if (typeof body.phone !== 'string' || !/^(?:\+?62|0)8\d{8,11}$/.test(body.phone.trim())) {
+    if (typeof body.phone !== 'string' || !PHONE_PATTERN.test(body.phone.trim())) {
       return res.status(400).json({ message: 'Nomor HP Indonesia tidak valid' });
     }
     values.phone = body.phone.trim();
   }
   if (Object.hasOwn(body, 'account_type')) {
-    if (!['konsumen', 'pelaku'].includes(body.account_type)) {
-      return res.status(400).json({ message: 'Jenis akun harus konsumen atau pelaku' });
+    // Akun lama "konsumen" hanya boleh naik menjadi pelaku usaha; tidak ada jalur ke role lain.
+    if (body.account_type !== 'pelaku') {
+      return res.status(400).json({ message: 'Jenis akun hanya dapat diubah menjadi pelaku usaha' });
     }
     values.account_type = body.account_type;
   }

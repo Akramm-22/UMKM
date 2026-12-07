@@ -1,20 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { motion, AnimatePresence } from 'motion/react';
-import { Clock, CheckCircle2, Flag, Check, X, Search, ListFilter } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { Clock, CheckCircle2, Flag, Check, X, Search, ListFilter, MapPin, ChevronRight } from 'lucide-react';
 import { fetchAdminBusinesses, reviewBusiness } from '../lib/businessApi.js';
 import FloatingHeader from '../components/FloatingHeader.jsx';
-
-const INITIAL = [
-  { id: 1, name: 'Warung Nasi Bu Siti', category: 'Kuliner', owner: 'Siti Aminah', latitude: -6.1985, longitude: 106.8125, status: 'approved' },
-  { id: 2, name: 'Kopi Kampung Senja', category: 'Kuliner', owner: 'Dimas P.', latitude: -6.2015, longitude: 106.8162, status: 'pending' },
-  { id: 3, name: 'Laundry Kilat 24', category: 'Jasa', owner: 'Ratna S.', latitude: -6.1953, longitude: 106.8178, status: 'pending' },
-  { id: 4, name: 'Toko Sembako Berkah', category: 'Toko', owner: 'H. Mahmud', latitude: -6.1968, longitude: 106.8209, status: 'approved' },
-  { id: 5, name: 'Sate Ayam Bang Jali', category: 'Kuliner', owner: 'Jali', latitude: -6.2041, longitude: 106.8121, status: 'reported' },
-];
+import { useStaggerIn } from '../lib/gsap.js';
 
 const STATUS_META = {
   pending: { color: '#FFC914', label: 'Menunggu', icon: Clock },
@@ -25,37 +17,63 @@ const STATUS_META = {
 
 const statusIcon = (status, selected) => {
   const size = selected ? 42 : 32;
+  const color = STATUS_META[status].color;
+  // pin berbentuk tetes; antrean menunggu diberi denyut agar mudah ditemukan
   return L.divIcon({
     className: '',
-    html: `<div style="width:${size}px;height:${size}px;background:${STATUS_META[status].color};
-      border:2.5px solid #EEF6FB;border-radius:50%;box-shadow:0 0 12px ${STATUS_META[status].color}88;
-      display:flex;align-items:center;justify-content:center"></div>`,
+    html: `<div class="cmd-pin${status === 'pending' ? ' cmd-pin--pulse' : ''}" style="--c:${color};width:${size}px;height:${size}px">
+      <div style="width:100%;height:100%;background:${color};border:2.5px solid #EEF6FB;border-radius:50% 50% 50% 6px;
+        transform:rotate(-45deg);box-shadow:0 6px 14px rgba(10,20,40,.35);display:flex;align-items:center;justify-content:center">
+        <div style="width:${size / 3.2}px;height:${size / 3.2}px;border-radius:50%;background:#0F1E3D"></div></div></div>`,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconAnchor: [size / 2, size],
   });
 };
 
+const label = (s = '') => s.charAt(0).toUpperCase() + s.slice(1);
+
+// sekali saat data datang: bingkai peta mengikuti sebaran usaha
+function FitAll({ points }) {
+  const map = useMap();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || points.length === 0) return;
+    done.current = true;
+    // sisi kiri diberi ruang untuk panel antrean di layar lebar
+    map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [window.innerWidth >= 640 ? 340 : 40, 110], paddingBottomRight: [60, 60], maxZoom: 16 });
+  }, [points, map]);
+  return null;
+}
+
+function FlyTo({ target }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 16), { duration: 0.8 });
+  }, [target, map]);
+  return null;
+}
+
 
 export default function AdminCommand() {
-  const { user } = useAuth();
-  const demo = Boolean(user?.demo);
-  const [businesses, setBusinesses] = useState(() => demo ? INITIAL : []);
+  const [businesses, setBusinesses] = useState([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState('');
 
   useEffect(() => {
-    if (demo) return;
     const controller = new AbortController();
     fetchAdminBusinesses(controller.signal).then(setBusinesses).catch(() => {
       if (!controller.signal.aborted) setError('Data usaha gagal dimuat.');
     });
     return () => controller.abort();
-  }, [demo]);
+  }, []);
   const [selected, setSelected] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [queueOpen, setQueueOpen] = useState(false);
+  const queueRef = useRef(null);
+  useStaggerIn(queueRef, [businesses.length]);
+  const points = useMemo(() => businesses.map((b) => [b.latitude, b.longitude]), [businesses]);
 
   const counts = useMemo(
     () => businesses.reduce((acc, b) => ({ ...acc, [b.status]: (acc[b.status] ?? 0) + 1 }), {}),
@@ -73,7 +91,7 @@ export default function AdminCommand() {
     setError('');
     setBusy(true);
     try {
-      if (!demo) await reviewBusiness(id, status, reason.trim());
+      await reviewBusiness(id, status, reason.trim());
       setBusinesses(list => list.map(b => b.id === id ? { ...b, status } : b));
       setSelected(null);
       setReason('');
@@ -140,6 +158,8 @@ export default function AdminCommand() {
             eventHandlers={{ click: () => select(b) }}
           />
         ))}
+        <FitAll points={points} />
+        <FlyTo target={selected} />
       </MapContainer>
 
       {/* panel antrian verifikasi */}
@@ -166,22 +186,27 @@ export default function AdminCommand() {
             className="w-full bg-transparent outline-none text-xs text-blue-50 placeholder:text-blue-300/70"
           />
         </div>
-        <div className="space-y-2 mt-3">
+        <div ref={queueRef} className="space-y-2 mt-3">
           {pendingVisible.length === 0 && (
             <p className="text-blue-300 text-xs bg-navy-700 rounded-xl p-3">🎉 Semua usaha sudah ditinjau!</p>
           )}
-          {pendingVisible.map((b) => (
+          {pendingVisible.map((b, i) => (
             <button
               key={b.id}
+              data-rise
               onClick={() => select(b)}
-              className={`w-full text-left rounded-xl p-3 border transition-all ${
+              className={`group w-full flex items-center gap-3 text-left rounded-xl p-3 border transition-colors ${
                 selected?.id === b.id
                   ? 'bg-navy-600 border-yellow-500'
                   : 'bg-navy-700 border-navy-600 hover:border-blue-400'
               }`}
             >
-              <p className="text-blue-50 text-sm font-semibold">{b.name}</p>
-              <p className="text-blue-300 text-[11px] mt-0.5">{b.category} · {b.owner}</p>
+              <span className="font-mono text-[10px] font-bold text-navy-900 bg-yellow-500 rounded-md w-7 h-7 shrink-0 flex items-center justify-center">{String(i + 1).padStart(2, '0')}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-blue-50 text-sm font-semibold truncate">{b.name}</span>
+                <span className="flex items-center gap-1 text-blue-300 text-[11px] mt-0.5 truncate"><MapPin size={10} className="shrink-0" /> {label(b.category)} · {b.owner}</span>
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-blue-300 transition-transform group-hover:translate-x-0.5" />
             </button>
           ))}
         </div>
@@ -206,18 +231,17 @@ export default function AdminCommand() {
                   {STATUS_META[selected.status].label}
                 </span>
                 <h3 className="font-heading font-bold text-blue-50 mt-1.5">{selected.name}</h3>
-                <p className="text-blue-300 text-xs mt-0.5">{selected.category} · Pemilik: {selected.owner}</p>
+                <p className="text-blue-300 text-xs mt-0.5">{label(selected.category)} · Pemilik: {selected.owner}</p>
+                {selected.address && <p className="text-blue-300/80 text-[11px] mt-1.5 flex items-start gap-1"><MapPin size={11} className="mt-0.5 shrink-0" /> {selected.address}</p>}
               </div>
               <button onClick={() => setSelected(null)} className="text-blue-300 hover:text-blue-50" aria-label="Tutup">
                 <X size={18} />
               </button>
             </div>
-            {(demo || selected.status === 'pending') && (
+            {selected.status === 'pending' && (
             <div className="mt-4 space-y-2">
-              {!demo && (
-                <input value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}
-                  placeholder="Alasan jika ditolak" aria-label="Alasan penolakan" className="w-full bg-navy-700 rounded-lg px-3 py-2 text-sm text-blue-50" />
-              )}
+              <input value={reason} maxLength={1000} onChange={e => setReason(e.target.value)}
+                placeholder="Alasan jika ditolak" aria-label="Alasan penolakan" className="w-full bg-navy-700 rounded-lg px-3 py-2 text-sm text-blue-50" />
               <div className="flex gap-2">
               {selected.status !== 'approved' && (
                 <button
@@ -229,7 +253,7 @@ export default function AdminCommand() {
                 </button>
               )}
               <button
-                disabled={busy || (!demo && !reason.trim())}
+                disabled={busy || !reason.trim()}
                 onClick={() => setStatus(selected.id, 'rejected')}
                 className="flex-1 flex items-center justify-center gap-1.5 bg-danger hover:brightness-110 text-white text-sm font-bold py-2.5 rounded-xl transition-all"
               >

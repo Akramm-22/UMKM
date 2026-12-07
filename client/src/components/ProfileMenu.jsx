@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { LogOut, LayoutGrid, Store, MapPin, Heart, ShieldCheck, Phone, ChevronRight } from 'lucide-react';
+import { LogOut, LayoutGrid, Store, MapPin, ShieldCheck, Phone, ChevronRight } from 'lucide-react';
 import { useAuth, useBusinessStatus } from '../context/AuthContext.jsx';
 
-const ROLE_LABEL = (u) => (u.role === 'admin' ? 'Administrator' : u.persona === 'pelaku' ? 'Pelaku Usaha' : 'Konsumen');
+const ROLE_LABEL = (u) => (u.role === 'admin' ? 'Administrator' : 'Pelaku Usaha');
 
 const initials = (name = '?') => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
@@ -90,13 +90,12 @@ export default function ProfileMenu({ className = '', logoutTo = '/' }) {
               <p className="font-heading font-bold text-base mt-3 truncate max-w-full">Halo, {user.name.replace(/\s*\(.*?\)/, '').split(' ')[0]}!</p>
               <p className="text-sm text-navy-700 truncate max-w-full">{user.name}</p>
               <span className="mt-2 inline-flex items-center gap-1 bg-navy-800 text-yellow-500 text-[11px] font-bold px-2.5 py-1 rounded-full">
-                {user.role === 'admin' ? <ShieldCheck size={11} /> : user.persona === 'pelaku' ? <Store size={11} /> : <Heart size={11} />}
+                {user.role === 'admin' ? <ShieldCheck size={11} /> : <Store size={11} />}
                 {ROLE_LABEL(user)}
               </span>
               {user.phone && (
                 <p className="flex items-center gap-1 text-xs text-navy-500 mt-2"><Phone size={11} /> {user.phone}</p>
               )}
-              {user.demo && <p className="text-[11px] text-navy-500 mt-1">Akun demo</p>}
             </div>
 
             <div className="p-1.5 text-sm font-semibold">

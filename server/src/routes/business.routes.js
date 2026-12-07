@@ -5,7 +5,7 @@ import { businesses, users } from '../db/schema.js';
 import rateLimit from 'express-rate-limit';
 import { validateId } from '../middlewares/id.middleware.js';
 import { recordBusinessMetrics } from '../businessMetrics.js';
-import { requireAuth } from '../middlewares/auth.middleware.js';
+import { requireAuth, requireVerifiedEmail } from '../middlewares/auth.middleware.js';
 import { parseBusiness, PUBLIC_COLUMNS } from '../validators/business.js';
 import { parseQuery, searchBusinesses, describe } from '../../../shared/smartSearch.mjs';
 import { getSettings, lockSettings, refreshAutoHidden } from '../services/settings.js';
@@ -66,7 +66,8 @@ router.get('/search', publicLimiter, async (req, res) => {
 });
 
 // daftarkan usaha baru — status awal pending (PRD F10)
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireVerifiedEmail, async (req, res) => {
+  if (req.user.role === 'admin') return res.status(403).json({ message: 'Akun admin tidak dapat mendaftarkan usaha. Gunakan akun pelaku usaha.' });
   const settings = await getSettings();
   const { errors, values } = parseBusiness(req.body, { strict: settings.strict });
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
@@ -91,7 +92,7 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // perbaiki/perbarui data usaha — hanya pemilik; perubahan apa pun kembali ke antrean verifikasi
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, requireVerifiedEmail, async (req, res) => {
   const { errors, values } = parseBusiness(req.body, { strict: (await getSettings()).strict });
   if (errors.length) return res.status(400).json({ message: errors[0], errors });
   const [business] = await db.update(businesses)
