@@ -250,7 +250,8 @@ router.post('/login', authLimiter, async (req, res) => {
     const [user] = await db.select().from(users).where(email ? eq(users.email, email) : eq(users.phone, phone)).limit(1);
     if (!user || !(await bcrypt.compare(password, user.password))) return res.status(401).json({ message: 'Nomor HP, email, atau password salah' });
     if (user.suspended_at) return res.status(403).json({ message: 'Akun ditangguhkan' });
-    if (user.email && !user.email_verified_at) {
+    // admin dikelola lewat server/.env, jadi tidak pernah diminta verifikasi email/OTP
+    if (user.role !== 'admin' && user.email && !user.email_verified_at) {
       return res.status(403).json({ code: 'EMAIL_NOT_VERIFIED', message: 'Verifikasi email terlebih dahulu.', verification_required: true, email: user.email });
     }
     // Legacy accounts without an email keep access and can enroll with /change-email.

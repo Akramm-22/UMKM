@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import '../config.js';
 
@@ -22,7 +24,9 @@ export function createPool(connectionString = process.env.DATABASE_URL, max = 5)
     url.searchParams.delete(key);
   }
   const tls = !local || (sslMode && sslMode !== 'disable');
-  const ca = process.env.DATABASE_SSL_CA_FILE;
+  const ca = process.env.DATABASE_SSL_CA_FILE
+    ? resolve(fileURLToPath(new URL('../..', import.meta.url)), process.env.DATABASE_SSL_CA_FILE)
+    : null;
   const ssl = tls ? { rejectUnauthorized: true, ...(ca ? { ca: readFileSync(ca, 'utf8') } : {}) } : false;
   return new pg.Pool({ connectionString: url.href, ssl, max, connectionTimeoutMillis: 8_000 });
 }

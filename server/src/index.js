@@ -11,7 +11,7 @@ try {
   // admin dari ADMIN_* dibuat otomatis saat server menyala agar bisa langsung masuk tanpa langkah seeder terpisah
   if (process.env.ADMIN_EMAIL) {
     const seeded = await ensureAdmin(pool);
-    if (seeded.status === 'created') console.log(`Akun admin dibuat: ${seeded.email}`);
+    if (seeded.status !== 'exists') console.log(`Akun admin ${seeded.status === 'created' ? 'dibuat' : 'diperbarui'}: ${seeded.email}`);
   }
   const { rows: [admins] } = await pool.query("SELECT count(*)::int AS n FROM users WHERE role = 'admin'");
   if (admins.n === 0) console.warn('Belum ada akun admin. Isi ADMIN_* di server/.env lalu jalankan npm run db:seed-admin.');

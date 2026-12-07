@@ -29,8 +29,16 @@ test('admin seeder creates exactly one hashed, verified admin and is idempotent'
 
   const first = await ensureAdmin(pool, env);
   assert.equal(first.status, 'created');
-  const repeated = await Promise.all([ensureAdmin(pool, env), ensureAdmin(pool, { ...env, ADMIN_EMAIL: 'other@example.test', ADMIN_PHONE: '081299990001' })]);
+  const repeated = await Promise.all([ensureAdmin(pool, env), ensureAdmin(pool, env)]);
   assert.deepEqual(repeated.map(r => r.status), ['exists', 'exists']);
+
+  // .env is the source of truth: changed credentials update the single admin instead of adding one.
+  const changed = await ensureAdmin(pool, { ...env, ADMIN_EMAIL: 'other@example.test', ADMIN_PASSWORD: 'admin-password-2027' });
+  assert.equal(changed.status, 'updated');
+  const { rows: [synced] } = await pool.query("SELECT email, password FROM users WHERE role = 'admin'");
+  assert.equal(synced.email, 'other@example.test');
+  assert.ok(await bcrypt.compare('admin-password-2027', synced.password));
+  assert.equal((await ensureAdmin(pool, env)).status, 'updated');
 
   const { rows } = await pool.query("SELECT * FROM users WHERE role = 'admin'");
   assert.equal(rows.length, 1);
