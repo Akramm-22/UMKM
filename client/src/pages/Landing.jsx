@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth, useBusinessStatus } from '../context/AuthContext.jsx';
 import { scrollReveal } from '../lib/scrollReveal.js';
-import { gsap, useGSAP, splitLines, useMagnetic, useScrollChoreography, prefersReducedMotion, EASE_OUT } from '../lib/gsap.js';
+import { gsap, ScrollTrigger, useGSAP, splitLines, useMagnetic, useScrollChoreography, prefersReducedMotion, EASE_OUT } from '../lib/gsap.js';
 import { fetchNearbyPlaces, toCard } from '../lib/placeCards.js';
 import SectionTag from '../components/landing/SectionTag.jsx';
 import TrendingSection from '../components/landing/TrendingSection.jsx';
@@ -47,6 +47,26 @@ const CATEGORIES = [
 ];
 
 const popularity = (b) => (b.rating ?? 0) * b.reviews;
+
+// cerita demo peta: tiga langkah yang dijalankan mengikuti scroll
+const DEMO_STEPS = [
+  { t: 'Cari', d: 'Ketik apa yang kamu butuhkan.' },
+  { t: 'Pilih', d: 'Usaha terdekat muncul di peta.' },
+  { t: 'Ikuti rutenya', d: 'Jalan kaki atau motor, langsung sampai.' },
+];
+// pengisi pratinjau bila usaha tayang di database masih sedikit
+const DEMO_FILL = [
+  { id: 'd1', name: 'Kopi Kampung Senja', rating: 4.6, dist: '350 m' },
+  { id: 'd2', name: 'Laundry Kilat 24', rating: 4.6, dist: '700 m' },
+  { id: 'd3', name: 'Toko Sembako Berkah', rating: 4.7, dist: '1,1 km' },
+  { id: 'd4', name: 'Bakso Mas Gondrong', rating: 4.5, dist: '1,4 km' },
+];
+const DEMO_PINS = [
+  { l: '76%', t: '27%', main: true },
+  { l: '38%', t: '44%' },
+  { l: '58%', t: '62%' },
+  { l: '88%', t: '56%' },
+];
 
 const NAV_LINKS = [
   { to: '/explore', label: 'Peta Usaha' },
@@ -156,16 +176,99 @@ export default function Landing() {
     return () => ctrl.abort();
   }, []);
 
-  // preview aplikasi membesar mengikuti scroll (ref: video REDSUN)
+  // demo peta (pola "product tour" showcase GSAP): bingkai 3D merata, lalu cari → pin jatuh → rute tergambar & ditelusuri.
+  // desktop: section di-pin dan di-scrub; HP: diputar sekali saat terlihat
   const demoRef = useRef(null);
-  const { scrollYProgress: demoProg } = useScroll({ target: demoRef, offset: ['start end', 'center center'] });
-  const demoScale = useTransform(demoProg, [0, 1], [0.86, 1]);
-  const demoOpacity = useTransform(demoProg, [0, 0.4, 1], [0.3, 0.75, 1]);
-  const demoY = useTransform(demoProg, [0, 1], [56, 0]);
+  useGSAP(() => {
+    if (prefersReducedMotion()) return undefined;
+    const q = gsap.utils.selector(demoRef);
+    const route = q('[data-demo-route="main"]')[0];
+    const dot = q('[data-demo-dot]')[0];
+    const len = route.getTotalLength();
+    const trace = { p: 0 };
+    const place = () => {
+      const pt = route.getPointAtLength(len * trace.p);
+      dot.style.left = `${(pt.x / 400) * 100}%`;
+      dot.style.top = `${(pt.y / 320) * 100}%`;
+    };
+    const fills = q('[data-demo-fill]');
+    const labels = q('[data-demo-label]');
+    const step = (i, at) => [
+      [fills[i], { scaleX: 0 }, { scaleX: 1, duration: 1, ease: 'none' }, at],
+      [labels[i], { opacity: 0.35 }, { opacity: 1, duration: 0.3 }, at],
+    ];
+
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl.from(q('[data-demo-frame]'), {
+      rotateX: 26, scale: 0.84, y: 70, transformPerspective: 1600, transformOrigin: '50% 0%', duration: 1.1, ease: 'power2.out',
+    });
+    [...step(0, 1.1), ...step(1, 2.3), ...step(2, 3.5)].forEach(([el, from, to, at]) => tl.fromTo(el, from, to, at));
+    tl.fromTo(q('[data-demo-type]'), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.7, ease: 'steps(12)' }, 1.15)
+      .from(q('[data-demo-item]'), { x: -24, autoAlpha: 0, duration: 0.5, stagger: 0.12 }, 1.75)
+      .from(q('[data-demo-pin]'), { y: -46, autoAlpha: 0, scale: 0.4, duration: 0.6, stagger: 0.12, ease: 'back.out(2.2)' }, 2.35)
+      .fromTo(q('[data-demo-ring]'), { scale: 0.3, autoAlpha: 0.9 }, { scale: 2.4, autoAlpha: 0, duration: 0.7, ease: 'power2.out' }, 2.95)
+      .fromTo(q('[data-demo-route]'), { drawSVG: '0%' }, { drawSVG: '100%', duration: 0.9, ease: 'power1.inOut' }, 3.55)
+      .fromTo(dot, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.1 }, 3.55)
+      .fromTo(trace, { p: 0 }, { p: 1, duration: 0.9, ease: 'power1.inOut', onUpdate: place }, 3.55)
+      .from(q('[data-demo-card]'), { y: 26, autoAlpha: 0, scale: 0.94, duration: 0.5, ease: 'back.out(1.8)' }, 4.25)
+      .to({}, { duration: 0.4 });
+    place();
+
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 1024px)', () => {
+      const section = demoRef.current;
+      ScrollTrigger.create({
+        trigger: section,
+        start: () => (section.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top'),
+        end: '+=180%',
+        pin: true,
+        scrub: 0.8,
+        animation: tl,
+        refreshPriority: 1,
+        invalidateOnRefresh: true,
+      });
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+    mm.add('(max-width: 1023px)', () => {
+      ScrollTrigger.create({ trigger: q('[data-demo-frame]')[0], start: 'top 75%', once: true, onEnter: () => tl.timeScale(1.4).play(0) });
+      tl.pause(0);
+    });
+    return () => mm.revert();
+  }, { scope: demoRef });
 
   const goSearch = (e) => {
     e.preventDefault();
     navigate(q.trim() ? `/explore?q=${encodeURIComponent(q.trim())}` : '/explore');
+  };
+
+  // tautan menu ke bagian halaman: gulir halus, lalu bagian tujuan ditandai (garis sapu + judul terbuka)
+  const arriveRef = useRef(null);
+  const arrive = (target) => {
+    gsap.timeline()
+      .fromTo(arriveRef.current, { scaleX: 0, autoAlpha: 1 }, { scaleX: 1, duration: 0.7, ease: 'power3.out' })
+      .to(arriveRef.current, { autoAlpha: 0, duration: 0.4 }, '+=0.2');
+    const head = target.querySelector('h2');
+    if (head) {
+      gsap.fromTo(head, { clipPath: 'inset(0 100% 0 0)', y: 18 }, {
+        clipPath: 'inset(0 0% 0 0)', y: 0, duration: 0.9, ease: EASE_OUT, clearProps: 'clipPath,transform',
+      });
+    }
+  };
+  const goSection = (e, href) => {
+    const target = document.querySelector(href);
+    if (!target) return;
+    e.preventDefault();
+    setMenuOpen(false);
+    window.history.replaceState(null, '', href);
+    if (prefersReducedMotion()) { target.scrollIntoView(); return; }
+    if (!e.currentTarget.hasAttribute('data-menu-item')) {
+      gsap.fromTo(e.currentTarget, { scale: 0.88 }, { scale: 1, duration: 0.5, ease: 'back.out(3)', clearProps: 'transform' });
+    }
+    gsap.to(window, {
+      scrollTo: { y: target, offsetY: 64 }, duration: 1.1, ease: 'power3.inOut', overwrite: true,
+      onComplete: () => arrive(target),
+    });
   };
 
   return (
@@ -192,7 +295,7 @@ export default function Landing() {
           <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-blue-300 mx-auto">
             {NAV_LINKS.map((l) => (l.to
               ? <Link key={l.label} to={l.to} data-scramble className="link-sweep hover:text-yellow-500 transition-colors">{l.label}</Link>
-              : <a key={l.label} href={l.href} data-scramble className="link-sweep hover:text-yellow-500 transition-colors">{l.label}</a>))}
+              : <a key={l.label} href={l.href} onClick={(e) => goSection(e, l.href)} data-scramble className="link-sweep inline-block hover:text-yellow-500 transition-colors">{l.label}</a>))}
           </div>
           <div className="ml-auto lg:ml-0 flex items-center gap-2">
             <button
@@ -299,7 +402,7 @@ export default function Landing() {
               const inner = <><span><span className="font-data text-xs text-yellow-500 mr-3">0{i + 1}</span>{l.label}</span><ArrowRight size={18} className="text-blue-300 transition-transform group-hover:translate-x-1" /></>;
               return l.to
                 ? <Link key={l.label} data-menu-item to={l.to} onClick={() => setMenuOpen(false)} className={cls}>{inner}</Link>
-                : <a key={l.label} data-menu-item href={l.href} onClick={() => setMenuOpen(false)} className={cls}>{inner}</a>;
+                : <a key={l.label} data-menu-item href={l.href} onClick={(e) => goSection(e, l.href)} className={cls}>{inner}</a>;
             })}
           </nav>
           {!user && (
@@ -315,6 +418,7 @@ export default function Landing() {
         </div>
         </div>
       </header>
+      <div ref={arriveRef} className="fixed top-16 inset-x-0 h-[3px] bg-yellow-500 origin-left z-40 pointer-events-none invisible" aria-hidden="true" />
 
       <ScrollProgress />
 
@@ -501,22 +605,34 @@ export default function Landing() {
       </section>
 
       {/* ═══ Preview aplikasi — membesar mengikuti scroll (ref: video REDSUN) ═══ */}
-      <section data-chapter="Peta" ref={demoRef} className="relative overflow-hidden bg-navy-900 py-20">
-        <div className="blob-morph absolute -top-24 -left-20 w-80 h-80 bg-navy-700/40 pointer-events-none" aria-hidden="true" />
-        <div className="blob-morph-slow absolute -bottom-28 -right-16 w-96 h-96 bg-yellow-500/8 pointer-events-none" aria-hidden="true" />
+      <section data-chapter="Peta" ref={demoRef} className="relative overflow-hidden bg-navy-900 py-16 lg:pt-24 lg:pb-10 lg:min-h-svh lg:flex lg:flex-col lg:justify-center">
+        <div className="absolute inset-0 bg-[radial-gradient(55%_45%_at_50%_55%,rgba(74,144,217,.16),transparent)] pointer-events-none" aria-hidden="true" />
         <div className="relative max-w-6xl mx-auto px-5">
           <motion.div {...reveal} className="text-center max-w-xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-widest text-yellow-500">Lihat cara kerjanya</p>
             <h2 data-split className="font-heading font-extrabold text-2xl sm:text-3xl text-blue-50 mt-3">
               Satu peta, <span className="italic text-yellow-500">semua usaha</span> tetanggamu
             </h2>
-            <p className="text-blue-300 text-sm mt-2.5">Cari, lihat detail, lalu ikuti rutenya — semua dari satu layar.</p>
           </motion.div>
 
+          {/* tiga langkah; bilah kuning terisi mengikuti animasi demo */}
+          <ol className="mt-8 max-w-4xl mx-auto grid grid-cols-3 gap-4 sm:gap-8">
+            {DEMO_STEPS.map((s, i) => (
+              <li key={s.t}>
+                <span className="block h-0.5 bg-white/10 rounded-full overflow-hidden"><span data-demo-fill className="block h-full bg-yellow-500 origin-left" /></span>
+                <p data-demo-label className="mt-3">
+                  <span className="font-data text-[11px] text-yellow-500">0{i + 1}</span>
+                  <span className="block font-heading font-bold text-sm sm:text-base text-blue-50 mt-0.5">{s.t}</span>
+                  <span className="hidden sm:block text-xs text-blue-300 mt-0.5">{s.d}</span>
+                </p>
+              </li>
+            ))}
+          </ol>
+
           {/* mock layar Explore */}
-          <motion.div
-            style={{ scale: demoScale, opacity: demoOpacity, y: demoY }}
-            className="mt-12 max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl shadow-navy-900/60 ring-1 ring-white/10 overflow-hidden"
+          <div
+            data-demo-frame
+            className="mt-8 max-w-4xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-2xl shadow-black/40 ring-1 ring-white/10 overflow-hidden will-change-transform"
           >
             {/* chrome jendela */}
             <div className="flex items-center gap-1.5 px-5 h-10 bg-blue-100 border-b border-blue-200">
@@ -525,59 +641,53 @@ export default function Landing() {
               <span className="w-2.5 h-2.5 rounded-full bg-success/70" />
               <span className="mx-auto bg-white text-navy-500 text-[10px] font-semibold px-4 py-1 rounded-full">pesanlokal.id/explore</span>
             </div>
-            <div className="grid grid-cols-[150px_1fr] sm:grid-cols-[220px_1fr] h-72 sm:h-80">
+            <div className="grid grid-cols-[130px_1fr] sm:grid-cols-[220px_1fr] h-64 sm:h-80">
               {/* sidebar mini */}
               <div className="border-r border-blue-200 p-3 space-y-2.5 overflow-hidden">
-                <div className="flex items-center gap-1.5 bg-blue-100 rounded-lg px-2.5 py-2 text-navy-500">
-                  <Search size={11} /><span className="text-[10px] font-semibold">Cari warung, jasa…</span>
+                <div className="relative flex items-center gap-1.5 bg-blue-100 rounded-lg px-2.5 py-2 text-navy-500">
+                  <Search size={11} className="shrink-0" />
+                  <span className="relative text-[10px] font-semibold">
+                    <span className="invisible">warung dekat</span>
+                    <span data-demo-type className="absolute inset-0 text-navy-800 whitespace-nowrap demo-caret">warung dekat</span>
+                  </span>
                 </div>
-                {featured.slice(0, 4).map((b) => (
-                  <div key={b.id} className="flex items-center gap-2">
+                {[...featured, ...DEMO_FILL].slice(0, 4).map((b, i) => (
+                  <div key={`demo-${i}`} data-demo-item className={`flex items-center gap-2 rounded-lg p-1 -m-1 ${i === 0 ? 'bg-blue-50 ring-1 ring-blue-200' : ''}`}>
                     {b.img
-                      ? <img src={b.img} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
-                      : <span className="w-9 h-9 rounded-lg bg-blue-100 text-navy-500 flex items-center justify-center"><Store size={14} /></span>}
+                      ? <img src={b.img} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover shrink-0" />
+                      : <span className="w-9 h-9 shrink-0 rounded-lg bg-blue-100 text-navy-600 font-heading font-bold text-xs flex items-center justify-center">{b.name.slice(0, 1)}</span>}
                     <div className="min-w-0">
                       <p className="text-[10px] font-bold truncate">{b.name}</p>
-                      <p className="text-[10px] text-navy-500 flex items-center gap-0.5">
-                        <Star size={8} className="text-yellow-500 fill-yellow-500" /> {b.rating != null ? b.rating.toFixed(1) : '–'} · {b.dist}
+                      <p className="text-[10px] text-navy-500 truncate">
+                        {b.rating != null && <>{b.rating.toFixed(1)} ★ · </>}{b.dist}
                       </p>
                     </div>
                   </div>
                 ))}
-                {/* kerangka saat belum ada usaha tayang */}
-                {Array.from({ length: Math.max(0, 4 - featured.length) }, (_, i) => (
-                  <div key={`ph-${i}`} className="flex items-center gap-2" aria-hidden="true">
-                    <span className="w-9 h-9 rounded-lg bg-blue-100" />
-                    <span className="flex-1 space-y-1"><span className="block h-2 rounded bg-blue-100" /><span className="block h-2 w-2/3 rounded bg-blue-100" /></span>
-                  </div>
-                ))}
               </div>
               {/* area peta mini */}
-              <div className="relative bg-blue-100">
+              <div className="relative bg-blue-100 overflow-hidden">
                 <div className="absolute inset-0 bg-dots opacity-70" aria-hidden="true" />
-                {/* jalan */}
                 <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 320" preserveAspectRatio="none" aria-hidden="true">
                   <path d="M0 90 q120 18 400 -10" stroke="#fff" strokeWidth="13" fill="none" />
                   <path d="M150 0 q-14 160 30 320" stroke="#fff" strokeWidth="13" fill="none" />
                   <path d="M0 230 q200 -26 400 16" stroke="#fff" strokeWidth="9" fill="none" />
-                  {/* rute biru ala Google Maps */}
-                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#16294F" strokeWidth="7" fill="none" strokeLinecap="round" />
-                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#4A90D9" strokeWidth="4" fill="none" strokeLinecap="round" />
+                  {/* rute ke pin utama, digambar saat langkah 3 */}
+                  <path data-demo-route d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#16294F" strokeWidth="7" fill="none" strokeLinecap="round" />
+                  <path data-demo-route="main" d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#4A90D9" strokeWidth="4" fill="none" strokeLinecap="round" />
                 </svg>
-                {/* titik pengguna */}
-                <span className="absolute left-[14%] bottom-[14%] w-4 h-4 bg-info border-2 border-white rounded-full shadow-md" />
-                {/* pin tujuan + pin lain */}
-                {[
-                  { l: '74%', t: '18%', main: true },
-                  { l: '38%', t: '44%' },
-                  { l: '58%', t: '62%' },
-                  { l: '84%', t: '52%' },
-                ].map((p, i) => (
+                {/* titik pengguna di awal rute */}
+                <span className="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 bg-info border-2 border-white rounded-full shadow-md" style={{ left: '17.5%', top: '82.8%' }} />
+                {/* penanda yang menelusuri rute */}
+                <span data-demo-dot className="absolute w-3 h-3 -translate-x-1/2 -translate-y-1/2 bg-yellow-500 ring-2 ring-navy-800 rounded-full" style={{ left: '17.5%', top: '82.8%' }} aria-hidden="true" />
+                {DEMO_PINS.map((p, i) => (
                   <span
                     key={i}
-                    className={`absolute -translate-x-1/2 -translate-y-full ${p.main ? 'w-7 h-7 animate-float' : 'w-5 h-5'}`}
+                    data-demo-pin
+                    className={`absolute -translate-x-1/2 -translate-y-full ${p.main ? 'w-7 h-7' : 'w-5 h-5'}`}
                     style={{ left: p.l, top: p.t }}
                   >
+                    {p.main && <span data-demo-ring className="absolute left-1/2 top-full -ml-3 -mt-3 w-6 h-6 rounded-full border-2 border-yellow-500" aria-hidden="true" />}
                     <span
                       className={`block w-full h-full border-2 border-white -rotate-45 shadow-md ${p.main ? 'bg-navy-800' : 'bg-navy-600'}`}
                       style={{ borderRadius: '50% 50% 50% 4px' }}
@@ -585,19 +695,19 @@ export default function Landing() {
                   </span>
                 ))}
                 {/* kartu info di peta */}
-                <div className="absolute right-3 bottom-3 bg-white rounded-xl shadow-lg p-2.5 flex items-center gap-2">
-                  <img src={PHOTOS.sate} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
+                <div data-demo-card className="absolute right-3 bottom-3 bg-white rounded-xl shadow-lg p-2.5 flex items-center gap-2">
+                  <img src={featured[0]?.img ?? PHOTOS.sate} alt="" loading="lazy" decoding="async" className="w-9 h-9 rounded-lg object-cover" />
                   <div>
-                    <p className="text-[10px] font-bold">{featured[0]?.name ?? 'Usaha terdekat'}</p>
-                    <p className="text-[10px] text-navy-500">{featured[0]?.dist ?? 'Rute & estimasi waktu'}</p>
+                    <p className="text-[10px] font-bold">{featured[0]?.name ?? DEMO_FILL[0].name}</p>
+                    <p className="text-[10px] text-navy-500">{featured[0]?.dist ?? DEMO_FILL[0].dist} · 6 mnt</p>
                   </div>
                   <span className="bg-yellow-500 text-navy-800 text-[9px] font-bold px-2 py-1 rounded-md">Rute</span>
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div {...reveal} className="text-center mt-10">
+          <motion.div {...reveal} className="text-center mt-8">
             <Link
               ref={mapCtaRef}
               to="/explore"

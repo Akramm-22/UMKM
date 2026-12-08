@@ -250,7 +250,7 @@ export function Heatmap({ days }) {
   const first = days[0] ? new Date(`${days[0].day}T00:00:00`) : new Date();
   const lead = (first.getDay() + 6) % 7;
   const cells = [...Array(lead).fill(null), ...days];
-  const shade = (v) => (v === 0 ? '#EEF6FB' : `rgba(255, 201, 20, ${0.3 + (v / max) * 0.7})`);
+  const shade = (v) => (v === 0 ? '#EEF6FB' : `rgba(255,201,20, ${0.3 + (v / max) * 0.7})`);
   return (
     <div>
       <div className="flex gap-3">

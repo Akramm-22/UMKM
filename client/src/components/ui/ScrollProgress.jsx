@@ -4,6 +4,7 @@ import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../../lib/gs
 // rel kemajuan baca: bilah tipis di atas (semua layar) + rel bertanda bab di kanan (layar lebar)
 export default function ScrollProgress() {
   const root = useRef(null);
+  const rail = useRef(null);
   const [chapters, setChapters] = useState([]);
   const [active, setActive] = useState(0);
 
@@ -24,6 +25,15 @@ export default function ScrollProgress() {
       trigger: el, start: 'top 55%', end: 'bottom 55%',
       onToggle: (self) => self.isActive && setActive(i),
     }));
+    // section dengan navigasi kanan sendiri: rel bab disembunyikan agar tidak bertumpuk
+    const covering = new Set();
+    document.querySelectorAll('[data-hide-rail]').forEach((el) => ScrollTrigger.create({
+      trigger: el, start: 'top 80%', end: 'bottom 20%',
+      onToggle: (self) => {
+        if (self.isActive) covering.add(el); else covering.delete(el);
+        gsap.to(rail.current, { autoAlpha: covering.size ? 0 : 1, x: covering.size ? 16 : 0, duration: 0.35, ease: 'power2.out', overwrite: true });
+      },
+    }));
   }, { scope: root });
 
   const go = (i) => {
@@ -38,7 +48,7 @@ export default function ScrollProgress() {
       <div className="fixed top-0 inset-x-0 h-[3px] z-[60] pointer-events-none" aria-hidden="true">
         <div data-progress="x" className="h-full bg-yellow-500 origin-left" />
       </div>
-      <nav aria-label="Bagian halaman" className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-3">
+      <nav ref={rail} aria-label="Bagian halaman" className="hidden xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col items-end gap-3">
         <div className="absolute left-[5px] top-1 bottom-1 w-px bg-navy-500/20" aria-hidden="true">
           <div data-progress="y" className="w-full h-full bg-yellow-500 origin-top" />
         </div>

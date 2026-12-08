@@ -1,24 +1,22 @@
 import { Link } from 'react-router-dom';
-import { MapPin } from 'lucide-react';
 import BackButton from './BackButton.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
 
-// header mengambang untuk halaman peta full-screen
-export default function FloatingHeader({ label, backTo = '/', onBack }) {
+// header mengambang untuk halaman peta full-screen: satu bilah ringkas (kembali · merek / halaman) + menu profil
+export default function FloatingHeader({ label, backTo = '/', onBack, className = '' }) {
   return (
-    <div className="absolute top-4 left-4 right-4 z-[1100] flex items-center gap-2 pointer-events-none">
-      <BackButton fallback={backTo} onClick={onBack} label="" className="!px-2.5 min-h-[42px]" />
-      <Link
-        to="/"
-        className="pointer-events-auto flex items-center gap-1.5 bg-navy-800 text-blue-50 font-heading font-bold px-3.5 py-2.5 rounded-xl shadow-lg shadow-navy-800/20 hover:bg-navy-700 transition-colors"
-      >
-        <MapPin size={18} className="text-yellow-500" /> PesanLokal
-      </Link>
-      {label && (
-        <span className="hidden sm:inline-flex pointer-events-auto bg-white/95 text-navy-700 text-xs font-semibold px-3 py-2.5 rounded-xl shadow">
-          {label}
-        </span>
-      )}
+    <div className={`absolute top-4 left-4 right-4 z-[1100] flex items-center gap-2 pointer-events-none ${className}`}>
+      <nav aria-label="Navigasi peta" className="pointer-events-auto flex items-center h-11 pr-4 bg-white/95 backdrop-blur rounded-xl ring-1 ring-navy-900/10 shadow-sm">
+        <BackButton fallback={backTo} onClick={onBack} label="" variant="ghost" className="!min-h-0 h-11 !px-3 !rounded-r-none" />
+        <span className="w-px h-5 bg-blue-200" aria-hidden="true" />
+        <Link to="/" className="pl-3 font-heading font-extrabold text-[15px] tracking-tight text-navy-800 hover:text-navy-600 transition-colors">PesanLokal</Link>
+        {label && (
+          <>
+            <span className="hidden sm:inline mx-2 text-blue-300" aria-hidden="true">/</span>
+            <span className="hidden sm:inline text-sm text-navy-500">{label}</span>
+          </>
+        )}
+      </nav>
       <ProfileMenu className="ml-auto" />
     </div>
   );

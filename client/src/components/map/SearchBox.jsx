@@ -1,10 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Search, X, Clock, MapPin, TrendingUp, ArrowUpLeft } from 'lucide-react';
+import { Search, X, Clock } from 'lucide-react';
 import { suggest, SUGGESTIONS } from '../../../../shared/smartSearch.mjs';
 import { fmtDistance } from '../../lib/routing.js';
 
 const RECENT_KEY = 'pl_recent_searches';
-const EMOJI = { kuliner: '🍜', jasa: '🔧', toko: '🛒' };
 
 export function readRecent() {
   try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { return []; }
@@ -96,16 +95,16 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
   };
 
   const shell = variant === 'floating'
-    ? 'bg-white rounded-full px-4 py-3 shadow-lg shadow-navy-800/15'
-    : 'bg-white rounded-full shadow-md shadow-navy-900/10 border border-blue-200 px-4 py-2.5 focus-within:border-navy-600';
+    ? 'bg-white rounded-xl px-4 h-12 ring-1 ring-navy-900/10 shadow-sm'
+    : 'bg-blue-50 rounded-xl px-3.5 h-11 ring-1 ring-transparent focus-within:bg-white focus-within:ring-navy-500';
   const showList = open && items.length > 0;
   const firstQuery = items.findIndex((x) => x.kind === 'query');
   const firstPopular = items.findIndex((x) => x.kind === 'popular');
 
   return (
     <div ref={wrap} className="relative">
-      <div className={`flex items-center gap-2 transition-colors ${shell} ${showList ? 'rounded-b-none rounded-t-3xl' : ''}`}>
-        <Search size={17} className="text-navy-500 shrink-0" aria-hidden="true" />
+      <div className={`flex items-center gap-2.5 transition-colors ${shell} ${showList ? '!rounded-b-none !bg-white !ring-navy-900/15' : ''}`}>
+        <Search size={16} className="text-navy-500 shrink-0" aria-hidden="true" />
         <input
           ref={input}
           role="combobox"
@@ -131,17 +130,17 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
       </div>
 
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Saran pencarian" className="absolute left-0 right-0 top-full z-[1300] bg-white rounded-b-3xl shadow-xl shadow-navy-900/20 border border-t-0 border-blue-200 py-1.5 max-h-[60vh] overflow-y-auto">
+        <ul id={listId} role="listbox" aria-label="Saran pencarian" className="absolute left-0 right-0 top-full z-[1300] bg-white rounded-b-xl shadow-lg shadow-navy-900/10 ring-1 ring-navy-900/15 py-1 max-h-[60vh] overflow-y-auto">
           {items.map((it, i) => {
             const sel = i === active;
-            const base = `flex items-center gap-3 px-4 py-2.5 cursor-pointer ${sel ? 'bg-blue-100' : 'hover:bg-blue-50'}`;
+            const base = `flex items-center gap-3 px-4 py-2 cursor-pointer ${sel ? 'bg-blue-100' : 'hover:bg-blue-50'}`;
             const header = (i === 0 && it.kind === 'recent' && 'Terakhir dicari')
               || (i === firstPopular && 'Pencarian populer')
               || (i === 0 && it.kind === 'place' && 'Tempat')
               || (i === firstQuery && 'Pencarian');
             return (
               <li key={`${it.kind}-${it.text ?? it.biz.id}`} role="presentation">
-                {header && <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-500">{header}</p>}
+                {header && <p className="px-4 pt-2.5 pb-1 text-[11px] font-medium text-navy-500">{header}</p>}
                 <div
                   id={`${listId}-${i}`}
                   role="option"
@@ -153,33 +152,32 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
                 >
                   {it.kind === 'place' ? (
                     <>
-                      <span className="w-8 h-8 rounded-full bg-navy-800 text-sm flex items-center justify-center shrink-0">{EMOJI[it.biz.category] ?? '📍'}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-navy-800 truncate"><Highlight text={it.biz.name} typed={value} /></span>
                         <span className="block text-xs text-navy-500 truncate">{it.biz.subcategory ?? it.biz.category} · {it.biz.address?.split(',')[0] ?? ''}</span>
                       </span>
-                      <span className="text-[11px] text-navy-500 shrink-0">{fmtDistance(it.dist)}</span>
+                      <span className="text-[11px] text-navy-500 shrink-0 tabular-nums">{fmtDistance(it.dist)}</span>
                     </>
                   ) : it.kind === 'query' ? (
                     <>
-                      <span className="w-8 h-8 rounded-full bg-blue-100 text-navy-700 flex items-center justify-center shrink-0"><Search size={15} /></span>
+                      <Search size={14} className="text-navy-500 shrink-0" aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-navy-800 truncate"><Highlight text={it.text} typed={value} /></span>
-                        <span className="block text-[11px] text-navy-500 truncate">{it.chips.map((c) => `${c.emoji} ${c.label}`).join('  ·  ')}</span>
+                        <span className="block text-[11px] text-navy-500 truncate">{it.chips.map((c) => c.label).join(' · ')}</span>
                       </span>
-                      <span className="text-[11px] font-semibold text-navy-500 shrink-0">{it.count} tempat</span>
+                      <span className="text-[11px] text-navy-500 shrink-0">{it.count} tempat</span>
                     </>
                   ) : (
                     <>
-                      <span className="w-8 h-8 rounded-full bg-blue-100 text-navy-500 flex items-center justify-center shrink-0">
-                        {it.kind === 'recent' ? <Clock size={15} /> : <TrendingUp size={15} />}
-                      </span>
+                      {it.kind === 'recent'
+                        ? <Clock size={14} className="text-navy-500 shrink-0" aria-hidden="true" />
+                        : <Search size={14} className="text-navy-500/60 shrink-0" aria-hidden="true" />}
                       <span className="flex-1 text-sm text-navy-800 truncate">{it.text}</span>
-                      {it.kind === 'recent' ? (
+                      {it.kind === 'recent' && (
                         <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={(e) => { e.stopPropagation(); removeRecent(it.text); }} className="p-1 rounded-full text-navy-500 hover:bg-blue-200" aria-label={`Hapus "${it.text}" dari riwayat`}>
                           <X size={13} />
                         </button>
-                      ) : <ArrowUpLeft size={14} className="text-navy-500" aria-hidden="true" />}
+                      )}
                     </>
                   )}
                 </div>
@@ -187,8 +185,8 @@ export default function SearchBox({ value, onChange, onSubmit, onPickPlace, pool
             );
           })}
           {sugg && (
-            <li role="presentation" className="px-4 pt-2 pb-1.5 text-[11px] text-navy-500 flex items-center gap-1.5 border-t border-blue-100 mt-1">
-              <MapPin size={12} /> Tekan Enter untuk mencari &ldquo;{value.trim()}&rdquo;
+            <li role="presentation" className="px-4 pt-2 pb-1.5 text-[11px] text-navy-500 border-t border-blue-100 mt-1">
+              Tekan Enter untuk mencari &ldquo;{value.trim()}&rdquo;
             </li>
           )}
         </ul>

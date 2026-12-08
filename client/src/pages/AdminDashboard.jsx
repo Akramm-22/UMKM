@@ -93,7 +93,7 @@ function SettingRow({ icon: Icon, color, title, desc, children, htmlFor }) {
   );
 }
 
-function SettingSection({ icon: Icon, title, sub, delay, children }) {
+function SettingSection({ icon: Icon, tittle, sub, delay, children }) {
   return (
     <motion.section {...rise(delay)} className="bg-white border border-blue-200 rounded-2xl overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-3.5 border-b border-blue-100 bg-blue-50/60">

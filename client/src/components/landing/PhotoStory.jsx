@@ -108,7 +108,7 @@ export default function PhotoStory() {
   const NoteIcon = s.note.icon;
 
   return (
-    <section ref={ref} className="relative bg-navy-900" style={{ height: `${SLIDES.length * 100}vh` }} aria-label="Cerita usaha lokal">
+    <section ref={ref} data-hide-rail className="relative bg-navy-900" style={{ height: `${SLIDES.length * 100}vh` }} aria-label="Cerita usaha lokal">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         {/* latar navy: gradasi + cahaya lembut; foto aktif hanya memberi rona warna tipis */}
         <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_20%_45%,#1D3563_0%,#0F1E3D_45%,#0A1428_100%)]" aria-hidden="true" />

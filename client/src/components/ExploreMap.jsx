@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { MapContainer, Marker, ScaleControl, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -7,6 +7,8 @@ import axios from 'axios';
 import { motion, AnimatePresence } from 'motion/react';
 import { Star, Navigation, X, LocateFixed, List, AlertTriangle, ChevronLeft, ChevronRight, Tag, Radar } from 'lucide-react';
 import FloatingHeader from './FloatingHeader.jsx';
+import BackButton from './BackButton.jsx';
+import ProfileMenu from './ProfileMenu.jsx';
 import BusinessDetailPanel, { googleTravelMode } from './BusinessDetailPanel.jsx';
 import SmartSearchHints from './SmartSearchHints.jsx';
 import SearchBox from './map/SearchBox.jsx';
@@ -454,14 +456,14 @@ export default function ExploreMap() {
 
   const chips = [
     { key: 'semua', label: 'Semua', active: filter === 'semua' && !onlyOpen && !onlyPromo && !onlyFav, onClick: () => { setFilter('semua'); setOnlyOpen(false); setOnlyPromo(false); setOnlyFav(false); } },
-    ...Object.values(CATEGORIES).map((c) => ({ key: c.key, label: `${c.emoji} ${c.label}`, active: filter === c.key, onClick: () => setFilter((f) => (f === c.key ? 'semua' : c.key)) })),
-    { key: 'open', label: '🕒 Buka sekarang', active: onlyOpen, onClick: () => setOnlyOpen((v) => !v) },
-    { key: 'promo', label: '✨ Promo', active: onlyPromo, onClick: () => setOnlyPromo((v) => !v) },
-    ...(user ? [{ key: 'fav', label: '♥ Favoritku', active: onlyFav, onClick: () => setOnlyFav((v) => !v) }] : []),
+    ...Object.values(CATEGORIES).map((c) => ({ key: c.key, label: c.label, active: filter === c.key, onClick: () => setFilter((f) => (f === c.key ? 'semua' : c.key)) })),
+    { key: 'open', label: 'Buka sekarang', active: onlyOpen, onClick: () => setOnlyOpen((v) => !v) },
+    { key: 'promo', label: 'Promo', active: onlyPromo, onClick: () => setOnlyPromo((v) => !v) },
+    ...(user ? [{ key: 'fav', label: 'Favoritku', active: onlyFav, onClick: () => setOnlyFav((v) => !v) }] : []),
   ];
 
-  const chipCls = (active) => `shrink-0 px-3.5 py-1.5 rounded-full text-[13px] font-semibold shadow-md shadow-navy-900/10 transition-colors ${
-    active ? 'bg-navy-800 text-blue-50' : 'bg-white text-navy-700 hover:bg-blue-50'
+  const chipCls = (active) => `shrink-0 h-9 px-4 rounded-full text-[13px] font-medium ring-1 transition-colors ${
+    active ? 'bg-navy-800 text-white ring-navy-800' : 'bg-white/95 text-navy-700 ring-navy-900/10 shadow-sm hover:bg-white hover:ring-navy-900/25'
   }`;
 
   const resetFilters = () => { setFilter('semua'); setOnlyOpen(false); setOnlyPromo(false); setOnlyFav(false); setSearch(''); setNearbyOf(null); };
@@ -527,26 +529,37 @@ export default function ExploreMap() {
       pool={businesses}
       origin={searchOrigin}
       variant={variant}
-      placeholder="Coba: warung terdekat, kuliner murah…"
+      placeholder="Cari warung, jasa, atau menu"
     />
   );
 
   return (
     <div className="relative h-screen w-full font-body flex overflow-hidden">
+      {/* HP & panel diciutkan: bilah mengambang; desktop: header menyatu dengan kolom kiri */}
       {!navigating && (
         <FloatingHeader
           label="Explore Map"
           onBack={selected ? closeDetail : undefined}
+          className={collapsed ? '' : 'md:hidden'}
         />
       )}
+      {!navigating && !collapsed && (
+        <div className="hidden md:block absolute top-4 right-4 z-[1100]"><ProfileMenu /></div>
+      )}
 
-      {/* ── Kolom kiri desktop: pencarian + daftar hasil ── */}
-      <aside className={`hidden md:flex flex-col shrink-0 bg-white border-r border-blue-200 pt-20 z-[1050] transition-[width] duration-200 overflow-hidden ${collapsed ? 'w-0 border-r-0' : 'w-[25rem]'}`}>
-        <div className="px-4 pb-3 w-[25rem]">
-          {searchBox('panel')}
-          <p className="text-xs text-navy-500 mt-3">{resultCount}</p>
-        </div>
-        <div className="flex-1 overflow-y-auto border-t border-blue-200 w-[25rem]">
+      {/* ── Kolom kiri desktop: header & pencarian tetap di tempat, hanya daftar yang bergulir ── */}
+      <aside className={`hidden md:flex flex-col shrink-0 bg-white border-r border-blue-200 z-[1050] transition-[width] duration-200 overflow-hidden ${collapsed ? 'w-0 border-r-0' : 'w-[25rem]'}`}>
+        <header className="shrink-0 w-[25rem] px-4 pt-4 pb-4">
+          <div className="flex items-center h-10 -ml-2">
+            <BackButton label="" variant="ghost" className="!min-h-0 h-9 w-9 !px-0 justify-center" />
+            <Link to="/" className="ml-1 font-heading font-extrabold text-[17px] tracking-tight text-navy-800 hover:text-navy-600 transition-colors">PesanLokal</Link>
+            <span className="mx-2 text-blue-300" aria-hidden="true">/</span>
+            <h1 className="text-sm text-navy-500">Explore Map</h1>
+          </div>
+          <div className="mt-3">{searchBox('panel')}</div>
+          <p className="text-xs text-navy-500 mt-3" aria-live="polite">{resultCount}</p>
+        </header>
+        <div className="flex-1 overflow-y-auto border-t border-blue-100 w-[25rem]">
           {resultList((b, dir) => select(b, { directions: dir }))}
         </div>
       </aside>
@@ -614,7 +627,7 @@ export default function ExploreMap() {
         {!navigating && (
           <>
             {/* chip kategori melayang (desktop) */}
-            <div className="hidden md:flex absolute top-4 left-10 right-44 z-[1060] gap-2 overflow-x-auto no-scrollbar pb-2" role="toolbar" aria-label="Filter peta">
+            <div className={`hidden md:flex absolute left-10 right-44 z-[1060] gap-2 overflow-x-auto no-scrollbar pb-2 ${collapsed ? 'top-20' : 'top-4'}`} role="toolbar" aria-label="Filter peta">
               {chips.map((c) => (
                 <button key={c.key} type="button" onClick={c.onClick} aria-pressed={c.active} className={chipCls(c.active)}>{c.label}</button>
               ))}
