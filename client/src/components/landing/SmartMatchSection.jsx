@@ -123,7 +123,7 @@ function Radar({ origin, maxKm, pins, scanning }) {
       <div className="absolute top-1/2 left-0 right-0 h-px bg-blue-400/10" aria-hidden="true" />
       {/* sapuan sonar */}
       <motion.div
-        className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(255,201,20,.32),rgba(255,201,20,0)_22%,transparent_100%)]"
+        className="absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,rgba(246, 174, 45,.32),rgba(246, 174, 45,0)_22%,transparent_100%)]"
         animate={{ rotate: 360 }}
         transition={{ duration: scanning ? 1.4 : 5, repeat: Infinity, ease: 'linear' }}
         aria-hidden="true"
@@ -176,7 +176,7 @@ function TopMatch({ r, needEmoji, fav, onFav }) {
   const kind = KINDS[kindOf(b)];
   return (
     <motion.div initial={{ opacity: 0, y: 20, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.45, ease: 'easeOut' }} className="relative overflow-hidden bg-navy-800 text-blue-50 rounded-[1.75rem] p-5 sm:p-6">
-      <div className="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(255,201,20,.22),transparent_65%)] pointer-events-none" aria-hidden="true" />
+      <div className="absolute -top-24 -right-20 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(246, 174, 45,.22),transparent_65%)] pointer-events-none" aria-hidden="true" />
       <p className="relative text-[11px] font-extrabold uppercase tracking-widest text-yellow-500 flex items-center gap-1.5"><Sparkles size={12} /> Match terbaikmu</p>
       <div className="relative flex items-center gap-5 mt-4">
         {/* dua lingkaran bertumpuk ala Spotify Blend: kamu × usaha */}
@@ -212,7 +212,7 @@ function TopMatch({ r, needEmoji, fav, onFav }) {
       </ul>
       <div className="relative mt-5 pt-5 border-t border-navy-700"><FactorBars parts={r.parts} /></div>
       <div className="relative flex gap-2 mt-5">
-        <Link to={`/explore?usaha=${encodeURIComponent(b.id)}`} className="flex-1 flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-extrabold py-3 rounded-xl transition-colors">
+        <Link to={`/explore?usaha=${encodeURIComponent(b.id)}`} className="flex-1 flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-extrabold py-3 rounded-xl transition-colors">
           <Navigation size={15} /> Rute ke sana
         </Link>
         {b.phone && (
@@ -296,7 +296,7 @@ function SwipeStack({ items, favs, onFav, onReset }) {
         <div className="flex items-center justify-center gap-3 mt-2">
           <button type="button" onClick={() => act(-1)} aria-label="Lewati" className="w-12 h-12 rounded-full bg-white border border-blue-200 shadow-md text-navy-500 hover:text-danger hover:border-danger flex items-center justify-center transition-colors focus-visible:rounded-full"><X size={20} /></button>
           <Link to={`/explore?usaha=${encodeURIComponent(rest[0].business.id)}`} aria-label="Lihat di peta" className="w-10 h-10 rounded-full bg-white border border-blue-200 shadow-md text-navy-700 hover:border-navy-500 flex items-center justify-center transition-colors"><MapPin size={16} /></Link>
-          <button type="button" onClick={() => act(1)} aria-label="Simpan ke favorit" className="w-12 h-12 rounded-full bg-yellow-500 shadow-md shadow-yellow-500/30 text-navy-800 hover:bg-yellow-400 flex items-center justify-center transition-colors focus-visible:rounded-full"><Heart size={20} /></button>
+          <button type="button" onClick={() => act(1)} aria-label="Simpan ke favorit" className="w-12 h-12 rounded-full bg-yellow-500 shadow-md shadow-navy-800/30 text-navy-800 hover:bg-yellow-400 flex items-center justify-center transition-colors focus-visible:rounded-full"><Heart size={20} /></button>
         </div>
       )}
     </div>
@@ -547,7 +547,7 @@ export default function SmartMatchSection() {
                             onClick={() => run()}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.97 }}
-                            className="mt-5 w-full flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-extrabold text-base py-4 rounded-2xl shadow-lg shadow-yellow-500/30 transition-colors"
+                            className="mt-5 w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-heading font-extrabold text-base py-4 rounded-2xl shadow-lg shadow-navy-800/30 transition-colors"
                           >
                             <Sparkles size={18} /> Temukan {live.length ? `dari ${live.length} kandidat` : 'yang cocok'}
                           </motion.button>
@@ -605,7 +605,7 @@ export default function SmartMatchSection() {
                       <p className="font-heading font-extrabold text-lg mt-3">Radar belum menemukan yang pas</p>
                       <p className="text-sm text-navy-500 mt-1 max-w-sm">Coba perluas jangkauan atau longgarkan budget — biasanya langsung ketemu.</p>
                       <div className="flex gap-2 mt-5">
-                        <button type="button" onClick={widen} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-bold px-5 py-2.5 rounded-full transition-colors"><RadarIcon size={15} /> Perluas pencarian</button>
+                        <button type="button" onClick={widen} className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-2.5 rounded-full transition-colors"><RadarIcon size={15} /> Perluas pencarian</button>
                         <button type="button" onClick={restart} className="text-sm font-bold px-5 py-2.5 rounded-full border border-blue-200 hover:border-navy-500 transition-colors">Ubah jawaban</button>
                       </div>
                     </div>

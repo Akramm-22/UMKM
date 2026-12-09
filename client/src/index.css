@@ -1,30 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  /* Powder Blue — dominan 60% */
-  --color-blue-50: #F4FAFD;
-  --color-blue-100: #EEF6FB;
-  --color-blue-200: #DCEBF5;
-  --color-blue-300: #B8D8EA;
-  --color-blue-400: #8FBEDC;
+  /* Neutral paper and blue-tinted secondary surfaces */
+  --color-blue-50: #F7F8FA;
+  --color-blue-100: #EFF3F6;
+  --color-blue-200: #E3EAF0;
+  --color-blue-300: #C6D9E5;
+  --color-blue-400: #86BBD8;
 
-  /* Midnight Navy — sekunder 30% */
-  --color-navy-500: #3A5680;
-  --color-navy-600: #24406B;
-  --color-navy-700: #16294F;
-  --color-navy-800: #0F1E3D;
-  --color-navy-900: #0A1428;
+  /* Slate structure and steel-blue brand */
+  --color-navy-500: #526B7D;
+  --color-navy-600: #33658A;
+  --color-navy-700: #31536B;
+  --color-navy-800: #2F4858;
+  --color-navy-900: #263B49;
 
-  /* Sunflower Yellow — aksen 10% */
-  --color-yellow-300: #FFE066;
-  --color-yellow-400: #FFD23F;
-  --color-yellow-500: #FFC914;
-  --color-yellow-600: #E6B000;
+  /* Amber: status, ratings and limited accents */
+  --color-yellow-300: #FCE8B8;
+  --color-yellow-400: #F6C66C;
+  --color-yellow-500: #F6AE2D;
+  --color-yellow-600: #925B0B;
+  --color-yellow-700: #80520E;
+
+  --color-brand-600: #33658A;
+  --color-brand-700: #284F6D;
+  --color-warning-700: #80520E;
+  --color-selection: #D45B23;
 
   /* Semantik */
-  --color-success: #2E9E6B;
-  --color-danger: #E05252;
-  --color-info: #4A90D9;
+  --color-success: #267A56;
+  --color-danger: #B84141;
+  --color-info: #33658A;
 
   --font-heading: "Plus Jakarta Sans", sans-serif;
   --font-body: "Inter", sans-serif;
@@ -32,8 +38,8 @@
 
   /* Kartografi Kampung: bentuk pin, bayangan papan, garis jalur */
   --radius-pin: 1.5rem 1.5rem 1.5rem 0.375rem;
-  --shadow-plate: 0 1px 0 rgba(15, 30, 61, .06), 0 12px 32px -18px rgba(15, 30, 61, .35);
-  --shadow-key: inset 0 -3px 0 rgba(10, 20, 40, .28);
+  --shadow-plate: 0 1px 0 rgba(47, 72, 88, .06), 0 12px 32px -18px rgba(47, 72, 88, .35);
+  --shadow-key: inset 0 -3px 0 rgba(38, 59, 73, .28);
 }
 
 body {
@@ -63,7 +69,7 @@ body {
 
 /* latar pola titik halus pengganti gradient blob */
 .bg-dots {
-  background-image: radial-gradient(#b8d8ea 1.3px, transparent 1.3px);
+  background-image: radial-gradient(#C6D9E5 1.3px, transparent 1.3px);
   background-size: 20px 20px;
 }
 
@@ -86,7 +92,7 @@ body {
 
 /* fokus keyboard terlihat sesuai design.md §8 */
 :focus-visible {
-  outline: 2px solid var(--color-yellow-500);
+  outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -125,21 +131,21 @@ body {
 .font-data { font-family: var(--font-mono); font-feature-settings: "tnum" 1, "zero" 1; letter-spacing: -0.02em; }
 /* garis kontur peta sebagai tekstur latar */
 .bg-contour {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%230F1E3D' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M160 40c62 0 118 38 118 104s-46 132-118 132S34 228 42 150 98 40 160 40Z'/%3E%3Cpath d='M160 72c46 0 86 28 86 76s-34 98-86 98-94-34-88-90 42-84 88-84Z'/%3E%3Cpath d='M160 104c30 0 56 18 56 48s-22 64-56 64-60-22-56-58 26-54 56-54Z'/%3E%3Cpath d='M162 134c14 0 24 8 24 20s-10 28-24 28-26-10-24-26 10-22 24-22Z'/%3E%3Cpath d='M-20 300c60-30 90 10 150-10s100-50 210-20'/%3E%3Cpath d='M-20 20c50 20 100-10 150 6s110 30 210-10'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%232F4858' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M160 40c62 0 118 38 118 104s-46 132-118 132S34 228 42 150 98 40 160 40Z'/%3E%3Cpath d='M160 72c46 0 86 28 86 76s-34 98-86 98-94-34-88-90 42-84 88-84Z'/%3E%3Cpath d='M160 104c30 0 56 18 56 48s-22 64-56 64-60-22-56-58 26-54 56-54Z'/%3E%3Cpath d='M162 134c14 0 24 8 24 20s-10 28-24 28-26-10-24-26 10-22 24-22Z'/%3E%3Cpath d='M-20 300c60-30 90 10 150-10s100-50 210-20'/%3E%3Cpath d='M-20 20c50 20 100-10 150 6s110 30 210-10'/%3E%3C/svg%3E");
   background-size: 320px 320px;
 }
 .bg-contour-dark {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%23DCEBF5' stroke-opacity='.09' stroke-width='1.2'%3E%3Cpath d='M160 40c62 0 118 38 118 104s-46 132-118 132S34 228 42 150 98 40 160 40Z'/%3E%3Cpath d='M160 72c46 0 86 28 86 76s-34 98-86 98-94-34-88-90 42-84 88-84Z'/%3E%3Cpath d='M160 104c30 0 56 18 56 48s-22 64-56 64-60-22-56-58 26-54 56-54Z'/%3E%3Cpath d='M162 134c14 0 24 8 24 20s-10 28-24 28-26-10-24-26 10-22 24-22Z'/%3E%3Cpath d='M-20 300c60-30 90 10 150-10s100-50 210-20'/%3E%3Cpath d='M-20 20c50 20 100-10 150 6s110 30 210-10'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%23E3EAF0' stroke-opacity='.09' stroke-width='1.2'%3E%3Cpath d='M160 40c62 0 118 38 118 104s-46 132-118 132S34 228 42 150 98 40 160 40Z'/%3E%3Cpath d='M160 72c46 0 86 28 86 76s-34 98-86 98-94-34-88-90 42-84 88-84Z'/%3E%3Cpath d='M160 104c30 0 56 18 56 48s-22 64-56 64-60-22-56-58 26-54 56-54Z'/%3E%3Cpath d='M162 134c14 0 24 8 24 20s-10 28-24 28-26-10-24-26 10-22 24-22Z'/%3E%3Cpath d='M-20 300c60-30 90 10 150-10s100-50 210-20'/%3E%3Cpath d='M-20 20c50 20 100-10 150 6s110 30 210-10'/%3E%3C/svg%3E");
   background-size: 320px 320px;
 }
 /* mistar skala ala peta untuk sumbu grafik */
-.bg-ruler { background-image: repeating-linear-gradient(90deg, rgba(15, 30, 61, .25) 0 1px, transparent 1px 10%); }
+.bg-ruler { background-image: repeating-linear-gradient(90deg, rgba(47, 72, 88, .25) 0 1px, transparent 1px 10%); }
 @keyframes dash-march { to { stroke-dashoffset: -24; } }
 .animate-dash { animation: dash-march 1.2s linear infinite; }
 
 /* ── Peta: pin, klaster, tooltip, rute ── */
 .pl-pin { background: none; border: 0; }
-.pl-pin-wrap { position: relative; filter: drop-shadow(0 3px 4px rgba(10, 20, 40, .35)); transition: transform .15s ease-out; transform-origin: 50% 100%; }
+.pl-pin-wrap { position: relative; filter: drop-shadow(0 3px 4px rgba(38, 59, 73, .35)); transition: transform .15s ease-out; transform-origin: 50% 100%; }
 .pl-pin-wrap.is-sel { animation: pin-drop .35s ease-out; }
 .pl-pin-emoji { position: absolute; left: 0; right: 0; text-align: center; line-height: 1; }
 .pl-pin-dot { position: absolute; right: 1px; top: 1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
@@ -147,17 +153,17 @@ body {
 .pl-pin-label { position: absolute; left: calc(100% + 2px); top: 18%; white-space: nowrap; font: 700 12px/1.2 Inter, sans-serif; color: var(--color-navy-800); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
 .pl-pin-label.is-sel { font-size: 13px; color: var(--color-navy-900); }
 @keyframes pin-drop { 0% { transform: translateY(-14px) scale(.9); } 60% { transform: translateY(2px); } 100% { transform: none; } }
-.pl-cluster { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-navy-800); color: var(--color-yellow-500); font: 800 13px Inter, sans-serif; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(15, 30, 61, .18), 0 4px 10px rgba(10, 20, 40, .3); cursor: pointer; transition: transform .15s; }
+.pl-cluster { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-navy-800); color: #fff; font: 800 13px Inter, sans-serif; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(47, 72, 88, .18), 0 4px 10px rgba(38, 59, 73, .3); cursor: pointer; transition: transform .15s; }
 .pl-cluster:hover { transform: scale(1.08); }
-.leaflet-tooltip.pl-tip { padding: 8px; border-radius: 12px; border: 0; box-shadow: 0 8px 24px rgba(10, 20, 40, .22); }
+.leaflet-tooltip.pl-tip { padding: 8px; border-radius: 12px; border: 0; box-shadow: 0 8px 24px rgba(38, 59, 73, .22); }
 .leaflet-tooltip.pl-tip::before { border-top-color: #fff; }
-.pl-route-label { position: absolute; transform: translate(-50%, -120%); white-space: nowrap; display: flex; flex-direction: column; align-items: center; padding: 4px 9px; border-radius: 10px; background: #fff; color: var(--color-navy-700); font: 600 11px/1.25 Inter, sans-serif; box-shadow: 0 3px 10px rgba(10, 20, 40, .25); cursor: pointer; }
+.pl-route-label { position: absolute; transform: translate(-50%, -120%); white-space: nowrap; display: flex; flex-direction: column; align-items: center; padding: 4px 9px; border-radius: 10px; background: #fff; color: var(--color-navy-700); font: 600 11px/1.25 Inter, sans-serif; box-shadow: 0 3px 10px rgba(38, 59, 73, .25); cursor: pointer; }
 .pl-route-label b { font-size: 12.5px; }
 .pl-route-label span { font-size: 10px; color: var(--color-navy-500); }
 .pl-route-label.is-active { background: var(--color-navy-800); color: #fff; cursor: default; }
 .pl-route-label.is-active span { color: var(--color-blue-300); }
 .pl-step { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; border: 2.5px solid var(--color-navy-800); box-sizing: border-box; cursor: pointer; }
-.pl-step.is-focus { background: var(--color-yellow-500); border-width: 3px; box-shadow: 0 0 0 6px rgba(255, 201, 20, .35); }
-.pl-dest { width: 26px; height: 26px; border-radius: 50%; background: var(--color-danger); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(10, 20, 40, .35); }
+.pl-step.is-focus { background: var(--color-selection); border-width: 3px; box-shadow: 0 0 0 6px rgba(246, 174, 45, .35); }
+.pl-dest { width: 26px; height: 26px; border-radius: 50%; background: var(--color-danger); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(38, 59, 73, .35); }
 .leaflet-container { font-family: var(--font-body); background: #E9EEF2; }
 .leaflet-control-scale-line { border-color: var(--color-navy-700); color: var(--color-navy-700); background: rgba(255, 255, 255, .8); font-size: 10px; }

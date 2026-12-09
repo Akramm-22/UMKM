@@ -31,19 +31,19 @@ const CATEGORIES = {
   toko: { key: 'toko', ...CAT_STYLE.toko, accent: CAT_STYLE.toko.color },
 };
 
-const catOf = (key) => CATEGORIES[key] ?? { key, label: key ?? 'Usaha', emoji: '📍', accent: '#4A90D9' };
+const catOf = (key) => CATEGORIES[key] ?? { key, label: key ?? 'Usaha', emoji: '📍', accent: '#33658A' };
 
 // titik biru pengguna dengan lingkar akurasi lembut
 const userIcon = L.divIcon({
   className: '',
   html: `<div style="width:20px;height:20px;background:#2F7BD8;border:3px solid #fff;border-radius:50%;
-    box-shadow:0 0 0 8px rgba(47,123,216,.2),0 2px 6px rgba(15,30,61,.35)"></div>`,
+    box-shadow:0 0 0 8px rgba(47,123,216,.2),0 2px 6px rgba(47, 72, 88,.35)"></div>`,
   iconSize: [20, 20],
   iconAnchor: [10, 10],
 });
 const areaIcon = L.divIcon({
   className: '',
-  html: '<div style="width:16px;height:16px;background:#FFC914;border:3px solid #0F1E3D;border-radius:4px;transform:rotate(45deg)"></div>',
+  html: '<div style="width:16px;height:16px;background:#F6AE2D;border:3px solid #2F4858;border-radius:4px;transform:rotate(45deg)"></div>',
   iconSize: [16, 16],
   iconAnchor: [8, 8],
 });

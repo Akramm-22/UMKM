@@ -100,7 +100,7 @@ export default function PelakuHome() {
               Akunmu sudah siap sebagai Pelaku Usaha. Langkah berikutnya: daftarkan usaha pertamamu. Setelah diverifikasi admin, usahamu tampil di peta dan bisa kamu kelola dari dashboard.
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-7">
-              <Link to={cta.to} className="group inline-flex items-center gap-2.5 bg-yellow-500 hover:bg-yellow-400 text-navy-900 font-heading font-bold pl-3 pr-5 py-3.5 rounded-2xl shadow-xl shadow-yellow-500/30 active:translate-y-px transition-colors">
+              <Link to={cta.to} className="group inline-flex items-center gap-2.5 bg-brand-600 hover:bg-brand-700 text-white font-heading font-bold pl-3 pr-5 py-3.5 rounded-2xl shadow-xl shadow-navy-800/30 active:translate-y-px transition-colors">
                 <span className="w-8 h-8 rounded-xl bg-navy-900 text-yellow-400 flex items-center justify-center transition-transform group-hover:rotate-90"><cta.Icon size={17} strokeWidth={3} /></span>
                 {cta.label}
               </Link>
@@ -116,7 +116,7 @@ export default function PelakuHome() {
                 <path d="M-10 90 C 90 70, 180 130, 410 100" stroke="#fff" strokeWidth="16" fill="none" />
                 <path d="M-10 210 C 120 240, 260 180, 410 220" stroke="#fff" strokeWidth="12" fill="none" />
                 <path d="M130 -10 C 150 100, 110 200, 150 310" stroke="#fff" strokeWidth="12" fill="none" />
-                <circle cx="230" cy="150" r="90" fill="#B8D8EA" fillOpacity=".35" stroke="#24406B" strokeDasharray="6 6" />
+                <circle cx="230" cy="150" r="90" fill="#C6D9E5" fillOpacity=".35" stroke="#33658A" strokeDasharray="6 6" />
               </svg>
               {[[18, 30, '🍜'], [72, 22, '☕'], [26, 72, '🔧'], [80, 70, '🛒']].map(([x, y, e], i) => (
                 <motion.span key={i} className="absolute w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-base" style={{ left: `${x}%`, top: `${y}%` }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.4 + i * 0.1, type: 'spring', stiffness: 300, damping: 15 }}>{e}</motion.span>
@@ -183,7 +183,7 @@ export default function PelakuHome() {
                 </li>
               ))}
             </ul>
-            <Link to={cta.to} className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-sm font-heading font-bold py-3 rounded-xl transition-colors">
+            <Link to={cta.to} className="mt-6 w-full inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold py-3 rounded-xl transition-colors">
               <cta.Icon size={16} strokeWidth={3} /> {cta.label}
             </Link>
           </div>
@@ -207,7 +207,7 @@ export default function PelakuHome() {
 
       {/* CTA melekat di HP */}
       <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-gradient-to-t from-blue-50 via-blue-50/95 to-transparent">
-        <Link to={cta.to} className="w-full inline-flex items-center justify-center gap-2 bg-yellow-500 text-navy-900 font-heading font-bold py-3.5 rounded-2xl shadow-xl shadow-yellow-500/30">
+        <Link to={cta.to} className="w-full inline-flex items-center justify-center gap-2 bg-yellow-500 text-navy-900 font-heading font-bold py-3.5 rounded-2xl shadow-xl shadow-navy-800/30">
           <cta.Icon size={17} strokeWidth={3} /> {cta.label}
         </Link>
       </div>

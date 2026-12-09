@@ -20,99 +20,30 @@ Prinsip visual:
 
 1. **Map-first** — peta adalah panggung utama; UI lain "mengambang" di atasnya (bottom sheet, chip, kartu) dan tidak boleh menutupi peta lebih dari 40% layar dalam keadaan default.
 2. **Satu sistem, empat wajah** — keempat varian peta per role memakai token & komponen yang sama, dibedakan oleh tema dan layer.
-3. **Aksen itu mahal** — kuning hanya untuk hal yang benar-benar penting (CTA utama, promo, status menunggu). Jika semua disorot, tidak ada yang tersorot.
+3. **Aksen itu mahal** — amber hanya untuk promo, rating, dan status menunggu; CTA utama menggunakan steel blue. Jika semua disorot, tidak ada yang tersorot.
 4. **Kontras dulu, estetika kemudian** — semua kombinasi teks/latar wajib lulus WCAG AA.
 
 ---
 
-## 2. Riset & Justifikasi Warna
+## 2. Arah warna — preview Steel Blue
 
-Palet yang dipilih: **Midnight Navy + Powder Blue + Sunflower Yellow**. Pilihan ini bukan sekadar selera — ia didukung riset psikologi warna dan sangat cocok untuk konteks UMKM:
+Pertahankan karakter kartografi lokal dengan permukaan netral, biru baja sebagai identitas, dan amber untuk status. Palet ini merupakan eksperimen visual di fork, bukan hasil uji pengguna.
 
-| Temuan Riset | Implikasi untuk PesanLokal |
-|--------------|---------------------------|
-| **Biru adalah warna paling disukai manusia lintas budaya & gender** — studi klasik Joe Hallock (2003) menemukan ±35–42% responden memilih biru sebagai warna favorit; survei YouGov (2015) di 10 negara mengonfirmasi biru juara di semua negara yang disurvei | Basis biru (navy + powder blue) memaksimalkan daya terima visual bagi audiens seluas mungkin — penting karena pengguna kita lintas usia (Bu Siti 48 th s.d. Rafi 24 th) |
-| **Navy/biru tua = kepercayaan, stabilitas, profesionalisme** — alasan mengapa bank, fintech, dan platform besar (BCA, Traveloka, PayPal, LinkedIn) memakai biru tua | Masalah inti produk kita adalah *akurasi & kepercayaan informasi* — navy memperkuat persepsi "data di sini bisa dipercaya" |
-| **Kuning = optimisme, energi, keterjangkauan, dan atensi** — kuning memiliki visibilitas tertinggi di antara warna spektrum; dalam konteks Indonesia, kuning lekat dengan ekonomi rakyat (gerobak, warung, pasar) | Sunflower yellow menjadi "denyut UMKM" di dalam UI yang biru: promo, CTA, pin status — hangat tanpa murahan |
-| **Powder blue = tenang, bersih, modern** — tint biru muda menurunkan kesan korporat/kaku dari navy dan membuat antarmuka terasa ringan | Sebagai warna dominan (60%), powder blue membuat peta & konten tetap "bernapas" dan tidak melelahkan mata pada sesi browsing panjang |
-| **Kombinasi biru–kuning = kontras komplemen alami** dengan rasio kontras tinggi, mudah dikenali termasuk oleh penyandang buta warna merah-hijau (deuteranopia — jenis paling umum) | Palet ini aksesibel by-design untuk ±8% pria dengan buta warna merah-hijau |
+## 3. Palet warna
 
-**Kesimpulan:** palet usulanmu dipertahankan. Tidak perlu diganti — ini salah satu kombinasi paling aman sekaligus berkarakter untuk produk kepercayaan + UMKM.
+| Peran | Hex | Penggunaan |
+|---|---|---|
+| Background | `#F7F8FA` | Latar halaman |
+| Surface | `#FFFFFF` | Kartu dan input |
+| Steel Blue | `#33658A` | CTA utama, link, fokus |
+| Sky Blue | `#86BBD8` | Elemen pendukung |
+| Dark Slate | `#2F4858` | Teks dan panel gelap |
+| Amber | `#F6AE2D` | Promo, rating, status pending |
+| Burnt Orange | `#D45B23` | Fokus langkah peta |
+| Success | `#267A56` | Verifikasi |
+| Danger | `#B84141` | Error dan penolakan |
 
----
-
-## 3. Palet Warna & Aturan 60-30-10
-
-### 3.1 Tiga Warna Inti
-
-| Peran | Nama | Hex | Porsi | Penggunaan |
-|-------|------|-----|-------|------------|
-| **Dominan (60%)** | Powder Blue | `#DCEBF5` (base) / `#B8D8EA` (solid) | Latar halaman, permukaan kartu, area peta terang, input field | Menciptakan kanvas tenang & bersih |
-| **Sekunder (30%)** | Midnight Navy | `#0F1E3D` | Navbar, header, teks utama, bottom navigation, tema gelap Command Map, footer | Struktur, bobot, kepercayaan |
-| **Aksen (10%)** | Sunflower Yellow | `#FFC914` | Tombol CTA utama, badge promo, pin "menunggu verifikasi", highlight pin usaha sendiri, rating bintang | Atensi & kehangatan — gunakan hemat |
-
-> **Catatan 60-30-10:** porsi 60% bukan berarti powder blue pekat memenuhi layar — gunakan **tint paling muda** (`#DCEBF5`, `#EEF6FB`) sebagai latar luas, dan powder blue solid (`#B8D8EA`) untuk elemen sekunder. Navy mengisi ±30% berupa teks, bar, dan panel. Kuning maksimal ±10% — idealnya hanya 1–2 elemen kuning terlihat per layar.
-
-### 3.2 Skala Warna (Token)
-
-```
-── Powder Blue (dominan) ──────────────────────────
-blue-50   #F4FAFD   latar halaman, area kosong
-blue-100  #EEF6FB   latar section alternatif
-blue-200  #DCEBF5   permukaan kartu, bottom sheet
-blue-300  #B8D8EA   border aktif, chip terpilih, hover
-blue-400  #8FBEDC   ikon sekunder, ilustrasi
-
-── Midnight Navy (sekunder) ───────────────────────
-navy-500  #3A5680   teks sekunder, ikon non-aktif
-navy-600  #24406B   link, tombol sekunder
-navy-700  #16294F   navbar, header
-navy-800  #0F1E3D   teks utama, tema Command Map
-navy-900  #0A1428   latar gelap terdalam, overlay
-
-── Sunflower Yellow (aksen) ───────────────────────
-yellow-300 #FFE066  hover CTA, latar badge lembut
-yellow-400 #FFD23F  rating bintang
-yellow-500 #FFC914  CTA utama, badge promo, pin pending
-yellow-600 #E6B000  CTA pressed/active
-```
-
-### 3.3 Warna Semantik
-
-| Token | Hex | Penggunaan |
-|-------|-----|------------|
-| `success` | `#2E9E6B` | Usaha terverifikasi ✓, toast sukses |
-| `danger` | `#E05252` | Usaha dilaporkan, tolak verifikasi, error |
-| `warning` | `#FFC914` | Menunggu verifikasi (pakai yellow-500, konsisten) |
-| `info` | `#4A90D9` | Pin kategori default, tips, tooltip |
-| `surface-light` | `#FFFFFF` | Kartu di atas latar powder blue |
-| `text-primary` | `#0F1E3D` | Teks utama (navy-800) |
-| `text-secondary` | `#3A5680` | Teks pendukung (navy-500) |
-| `text-on-navy` | `#F4FAFD` | Teks di atas navy |
-| `text-on-yellow` | `#0F1E3D` | Teks di atas kuning — **selalu navy, jangan putih** |
-
-### 3.4 Pemetaan 60-30-10 per Layar (contoh)
-
-```
-┌──────────────────────────────────────────┐
-│ ████ NAVBAR — navy-700            (30%)  │
-├──────────────────────────────────────────┤
-│                                          │
-│   PETA — basemap tint powder blue (60%)  │
-│                                          │
-│        📍 pin info/kategori              │
-│             📍 pin promo ← yellow (10%)  │
-│                                          │
-│  ┌────────────────────────────────────┐  │
-│  │ BOTTOM SHEET — white/blue-200      │  │
-│  │ Nama Usaha (navy-800)              │  │
-│  │ ⭐ 4.8 (yellow-400) · Buka         │  │
-│  │ [ Hubungi — tombol yellow-500 ]    │  │
-│  └────────────────────────────────────┘  │
-├──────────────────────────────────────────┤
-│ ████ BOTTOM NAV — navy-800        (30%)  │
-└──────────────────────────────────────────┘
-```
+Gunakan permukaan netral sebagai mayoritas layar. Jangan memaksakan proporsi 60-30-10. Token blue, navy, yellow lama dipertahankan sebagai nama kompatibilitas; nilai aktual ada di client/src/index.css.
 
 ---
 
@@ -152,7 +83,7 @@ yellow-600 #E6B000  CTA pressed/active
 
 | Varian | Latar | Teks | Penggunaan |
 |--------|-------|------|------------|
-| Primary | `yellow-500` | `navy-800` | CTA utama: "Daftarkan Usaha", "Hubungi via WA" |
+| Primary | `brand-600` | putih | CTA utama: "Daftarkan Usaha", "Hubungi via WA" |
 | Secondary | `navy-700` | `blue-50` | Aksi penting kedua: "Lihat Rute" |
 | Outline | transparan, border `navy-600` | `navy-600` | Aksi netral: "Batal", filter |
 | Ghost | transparan | `navy-500` | Aksi minor di dalam kartu |
@@ -204,11 +135,11 @@ Semua pin memakai satu anatomi: **lingkaran berisi ikon kategori + ekor runcing 
 
 | Elemen | Spesifikasi |
 |--------|-------------|
-| Basemap | Terang, desaturasi, tint powder blue (jalan `#FFFFFF`, area `#EEF6FB`, air `#B8D8EA`, taman hijau pudar) |
+| Basemap | Terang, desaturasi, tint powder blue (jalan `#FFFFFF`, area `#EFF3F6`, air `#C6D9E5`, taman hijau pudar) |
 | Search bar | Mengambang atas, putih, radius 12, ikon kaca pembesar navy |
 | Pin | Pin kategori standar; tanpa personalisasi |
 | Interaksi | Tap pin → bottom sheet preview (foto, rating, jarak, status buka) |
-| Gerbang login | Saat Guest tap ♡ / "Tulis Ulasan" → modal lembut "Masuk dulu yuk" dengan CTA kuning — **tidak pernah** memblokir eksplorasi |
+| Gerbang login | Saat Guest tap ♡ / "Tulis Ulasan" → modal lembut "Masuk dulu yuk" dengan CTA biru — **tidak pernah** memblokir eksplorasi |
 | FAB | "📍 Sekitarku" (recenter), putih dengan ikon navy |
 
 ### 7.2 User Konsumen — *Personal Map* ❤️
@@ -235,7 +166,7 @@ Semua pin memakai satu anatomi: **lingkaran berisi ikon kategori + ekor runcing 
 | Radius jangkauan | Lingkaran isi `blue-300` 20%, garis putus navy — menunjukkan area pengguna yang melihat usahanya |
 | Heatmap penonton | Toggle: gradasi powder blue → kuning menunjukkan asal lokasi pengunjung halaman |
 | Panel statistik | Kartu mengambang bawah: 👁 kunjungan minggu ini · 🔍 muncul di pencarian · 📞 klik kontak — angka besar Plus Jakarta Sans ExtraBold navy |
-| Aksi cepat | FAB kuning "➕ Pasang Promo"; status verifikasi tampil sebagai banner tipis di atas (kuning = menunggu, hijau = tayang) |
+| Aksi cepat | FAB biru "➕ Pasang Promo"; status verifikasi tampil sebagai banner tipis di atas (kuning = menunggu, hijau = tayang) |
 
 ### 7.4 Admin — *Command Map* 🌙
 
@@ -255,20 +186,7 @@ Semua pin memakai satu anatomi: **lingkaran berisi ikon kategori + ekor runcing 
 
 ## 8. Aksesibilitas & Kontras
 
-| Kombinasi | Rasio | Status |
-|-----------|-------|--------|
-| `navy-800` di atas putih | ≈ 15.4 : 1 | ✅ AAA |
-| `navy-800` di atas `blue-50` | ≈ 14.5 : 1 | ✅ AAA |
-| `navy-800` di atas `yellow-500` (CTA) | ≈ 9.6 : 1 | ✅ AAA |
-| `blue-50` di atas `navy-700` (navbar) | ≈ 12.8 : 1 | ✅ AAA |
-| `navy-500` di atas putih (teks sekunder) | ≈ 7.2 : 1 | ✅ AA |
-| ⚠️ Putih di atas `yellow-500` | ≈ 1.6 : 1 | ❌ **Dilarang** |
-| ⚠️ `yellow-500` di atas `blue-200` | ≈ 1.9 : 1 | ❌ Jangan untuk teks — hanya elemen grafis ber-outline |
-
-Aturan tambahan:
-- Status **tidak boleh** dikomunikasikan lewat warna saja — selalu sertai ikon/label (✓ Terverifikasi, ⏳ Menunggu).
-- Fokus keyboard terlihat: outline 2px `yellow-500` offset 2px.
-- Semua gambar usaha wajib `alt text` (nama usaha).
+Target WCAG AA untuk teks dan kontrol. Uji setiap kombinasi aktual, termasuk opacity, hover, dan peta. Status harus disertai label atau ikon, bukan warna saja. Fokus keyboard menggunakan steel blue. Jangan gunakan teks putih kecil di atas amber atau oranye.
 
 ---
 
@@ -276,7 +194,7 @@ Aturan tambahan:
 
 | ✅ Do | ❌ Don't |
 |-------|---------|
-| Satu CTA kuning per layar | Dua tombol kuning bersaing di layar yang sama |
+| Satu CTA utama biru per layar | Aksen bersaing dengan CTA |
 | Teks navy di atas kuning | Teks putih di atas kuning |
 | Latar luas pakai tint muda (`blue-50/100/200`) | Powder blue solid memenuhi seluruh layar |
 | Navy untuk teks & struktur | Navy pekat sebagai latar konten panjang di mode terang |
@@ -290,31 +208,34 @@ Aturan tambahan:
 
 ```css
 :root {
-  /* Powder Blue — dominan 60% */
-  --blue-50:  #F4FAFD;
-  --blue-100: #EEF6FB;
-  --blue-200: #DCEBF5;
-  --blue-300: #B8D8EA;
-  --blue-400: #8FBEDC;
+  /* Neutral surfaces */
+  --blue-50:  #F7F8FA;
+  --blue-100: #EFF3F6;
+  --blue-200: #E3EAF0;
+  --blue-300: #C6D9E5;
+  --blue-400: #86BBD8;
 
-  /* Midnight Navy — sekunder 30% */
-  --navy-500: #3A5680;
-  --navy-600: #24406B;
-  --navy-700: #16294F;
-  --navy-800: #0F1E3D;
-  --navy-900: #0A1428;
+  /* Slate and steel blue */
+  --navy-500: #526B7D;
+  --navy-600: #33658A;
+  --navy-700: #31536B;
+  --navy-800: #2F4858;
+  --navy-900: #263B49;
 
-  /* Sunflower Yellow — aksen 10% */
-  --yellow-300: #FFE066;
-  --yellow-400: #FFD23F;
-  --yellow-500: #FFC914;
-  --yellow-600: #E6B000;
+  /* Amber */
+  --yellow-300: #FCE8B8;
+  --yellow-400: #F6C66C;
+  --yellow-500: #F6AE2D;
+  --yellow-600: #925B0B;
+  --brand-600: #33658A;
+  --brand-700: #284F6D;
+  --selection: #D45B23;
 
   /* Semantik */
-  --success: #2E9E6B;
-  --danger:  #E05252;
+  --success: #267A56;
+  --danger:  #B84141;
   --warning: var(--yellow-500);
-  --info:    #4A90D9;
+  --info:    #33658A;
 
   --radius-card: 16px;
   --radius-control: 12px;

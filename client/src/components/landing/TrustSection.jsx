@@ -19,7 +19,7 @@ function Tile({ className = '', children, delay = 0 }) {
       onMouseMove={onMove}
       className={`group relative overflow-hidden rounded-3xl bg-navy-900/70 ring-1 ring-white/10 hover:ring-yellow-500/40 p-6 transition-[box-shadow] duration-300 ${className}`}
     >
-      <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(380px_circle_at_var(--x)_var(--y),rgba(255,201,20,.10),transparent_60%)]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(380px_circle_at_var(--x)_var(--y),rgba(246, 174, 45,.10),transparent_60%)]" aria-hidden="true" />
       <div className="relative h-full flex flex-col">{children}</div>
     </motion.div>
   );
@@ -65,7 +65,7 @@ function VerifyDemo() {
           >
             <motion.span
               initial={{ scale: 0.6, backgroundColor: 'rgba(255,255,255,.08)' }}
-              animate={inView ? { scale: 1, backgroundColor: '#2E9E6B' } : {}}
+              animate={inView ? { scale: 1, backgroundColor: '#267A56' } : {}}
               transition={{ delay: 0.3 + i * 0.35, type: 'spring', stiffness: 400, damping: 18 }}
               className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
             >
@@ -112,7 +112,7 @@ export default function TrustSection() {
               <div className="flex-1">
                 <Head icon={BadgeCheck} title="Lencana yang bisa kamu cek" text="Lencana Terverifikasi hanya muncul pada usaha yang lolos tinjauan admin. Tanpa lencana, berarti belum tayang." />
               </div>
-              <motion.div whileHover={{ rotate: -6, scale: 1.05 }} className="hidden sm:flex shrink-0 mt-2 w-28 h-28 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 text-navy-800 flex-col items-center justify-center shadow-[0_0_0_8px_rgba(255,201,20,.12)]">
+              <motion.div whileHover={{ rotate: -6, scale: 1.05 }} className="hidden sm:flex shrink-0 mt-2 w-28 h-28 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 text-navy-800 flex-col items-center justify-center shadow-[0_0_0_8px_rgba(246, 174, 45,.12)]">
                 <BadgeCheck size={34} />
                 <span className="text-[10px] font-extrabold tracking-wider mt-1">TERVERIFIKASI</span>
               </motion.div>

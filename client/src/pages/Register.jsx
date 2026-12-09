@@ -426,7 +426,7 @@ export default function Register() {
                       disabled={loading || !agree || registerRetryIn > 0}
                       whileHover={{ scale: agree ? 1.02 : 1 }}
                       whileTap={{ scale: agree ? 0.97 : 1 }}
-                      className="flex-1 flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-800 font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-yellow-500/25 transition-colors"
+                      className="flex-1 flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-navy-800/25 transition-colors"
                     >
                       {loading ? 'Memproses…' : registerRetryIn > 0 ? `Coba lagi dalam ${registerRetryIn} detik` : 'Buat Akun'} <ArrowRight size={17} />
                     </motion.button>
@@ -464,7 +464,7 @@ export default function Register() {
                     type="submit"
                     disabled={loading || resending || otp.length !== 6}
                     whileTap={{ scale: 0.97 }}
-                    className="w-full flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-800 font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-yellow-500/25 transition-colors"
+                    className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-navy-800/25 transition-colors"
                   >
                     {loading ? 'Memverifikasi…' : 'Verifikasi & Masuk'} <ArrowRight size={17} />
                   </motion.button>

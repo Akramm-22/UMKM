@@ -61,7 +61,7 @@ const pinIcon = (b) => {
     className: '',
     html: `<div style="width:54px;height:54px;background:${m.color};border:3px solid #fff;
       border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
-      box-shadow:0 0 0 5px rgba(255,201,20,.55), 0 6px 14px rgba(15,30,61,.35);
+      box-shadow:0 0 0 5px rgba(246, 174, 45,.55), 0 6px 14px rgba(47, 72, 88,.35);
       display:flex;align-items:center;justify-content:center">
       <span style="transform:rotate(45deg);font-size:24px">${m.emoji}</span></div>`,
     iconSize: [54, 54],
@@ -129,7 +129,7 @@ function AddButton({ className = '', label = 'Tambah Usaha' }) {
   return (
     <Link
       to="/daftar-usaha"
-      className={`group inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-sm font-heading font-bold pl-3 pr-4 py-2.5 rounded-xl shadow-lg shadow-yellow-500/25 active:translate-y-px transition-colors ${className}`}
+      className={`group inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold pl-3 pr-4 py-2.5 rounded-xl shadow-lg shadow-navy-800/25 active:translate-y-px transition-colors ${className}`}
     >
       <span className="w-6 h-6 rounded-lg bg-navy-900 text-yellow-400 flex items-center justify-center transition-transform group-hover:rotate-90"><Plus size={14} strokeWidth={3} /></span>
       {label}
@@ -267,7 +267,7 @@ function DetailDrawer({ b, onClose, onUpdate, onDelete }) {
             </span>
           )}
           {b.status === 'approved' && (
-            <button type="button" onClick={() => onUpdate(b)} className="inline-flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-900 text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
+            <button type="button" onClick={() => onUpdate(b)} className="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-colors">
               <RadioTower size={14} /> Update
             </button>
           )}
@@ -346,7 +346,7 @@ function PromoModal({ b, onClose, onSave }) {
           {b.promo && (
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onSave(null, null); onClose(); } catch { /* dashboard menampilkan kegagalan */ } finally { setBusy(false); } }} className="px-4 bg-blue-100 hover:bg-blue-200 text-navy-700 text-sm font-bold rounded-xl transition-colors">Hapus promo</button>
           )}
-          <button type="submit" disabled={busy} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
+          <button type="submit" disabled={busy} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white font-heading font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
             {busy && <Loader2 size={15} className="animate-spin" />} Tayangkan Promo
           </button>
         </div>
@@ -492,7 +492,7 @@ export default function BusinessDashboard() {
           {b.status === 'rejected' && b.review?.note && (
             <p className="mt-2.5 text-[11px] text-danger bg-danger/5 rounded-lg px-2.5 py-1.5 line-clamp-2">“{b.review.note}”</p>
           )}
-          {b.status === 'pending' && <p className="mt-2.5 text-[11px] text-yellow-700 bg-yellow-500/10 rounded-lg px-2.5 py-1.5">Admin meninjau maks. 24 jam · diajukan {ago(b.created_at)}</p>}
+          {b.status === 'pending' && <p className="mt-2.5 text-[11px] text-warning-700 bg-yellow-500/10 rounded-lg px-2.5 py-1.5">Admin meninjau maks. 24 jam · diajukan {ago(b.created_at)}</p>}
           <div className="mt-auto pt-3.5 flex items-center gap-2">
             <OpenToggle b={b} busy={busyKey === b.key} onToggle={(v) => patch(b, { is_open: v }, v ? `${b.name} ditandai buka` : `${b.name} ditandai tutup`).catch(() => {})} />
             <div className="ml-auto flex items-center gap-1">
@@ -545,7 +545,7 @@ export default function BusinessDashboard() {
             const badge = n.key === 'usaha' ? counts.rejected : null;
             return (
               <button key={n.key} type="button" onClick={() => go(n.key)} aria-current={active ? 'page' : undefined} className={`relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${active ? 'text-navy-800' : 'hover:bg-navy-700/70 hover:text-blue-50'}`}>
-                {active && <motion.span layoutId="biz-nav-pill" className="absolute inset-0 bg-yellow-500 rounded-xl shadow-lg shadow-yellow-500/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+                {active && <motion.span layoutId="biz-nav-pill" className="absolute inset-0 bg-yellow-500 rounded-xl shadow-lg shadow-navy-800/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
                 <span className="relative flex items-center gap-3 w-full">
                   <n.icon size={17} /> {n.label}
                   {badge ? <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-md ${active ? 'bg-navy-800 text-yellow-500' : 'bg-danger text-white'}`}>{badge}</span> : null}
@@ -616,10 +616,10 @@ export default function BusinessDashboard() {
                   <div className="mt-6 space-y-4 pb-8">
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       {[
-                        { k: 'semua', label: 'Total usaha', value: counts.semua, icon: Store, color: '#16294F' },
-                        { k: 'approved', label: 'Tayang di peta', value: counts.approved, icon: BadgeCheck, color: '#2E9E6B' },
-                        { k: 'pending', label: 'Menunggu verifikasi', value: counts.pending, icon: Hourglass, color: '#E6B000' },
-                        { k: 'rejected', label: 'Perlu perbaikan', value: counts.rejected, icon: Ban, color: '#E05252' },
+                        { k: 'semua', label: 'Total usaha', value: counts.semua, icon: Store, color: '#31536B' },
+                        { k: 'approved', label: 'Tayang di peta', value: counts.approved, icon: BadgeCheck, color: '#267A56' },
+                        { k: 'pending', label: 'Menunggu verifikasi', value: counts.pending, icon: Hourglass, color: '#B77916' },
+                        { k: 'rejected', label: 'Perlu perbaikan', value: counts.rejected, icon: Ban, color: '#B84141' },
                       ].map((c, i) => (
                         <motion.button
                           key={c.k}
@@ -698,7 +698,7 @@ export default function BusinessDashboard() {
                             <motion.section {...rise(0.2)} className="lg:col-span-7 bg-white border border-blue-200 rounded-2xl p-5">
                               <div className="flex items-start gap-4">
                                 <div className="relative w-16 h-16 shrink-0">
-                                  <svg viewBox="0 0 36 36" className="w-16 h-16 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#DCEBF5" strokeWidth="4" /><motion.circle cx="18" cy="18" r="15.5" fill="none" stroke="#2E9E6B" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100" initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - comp.pct }} transition={{ duration: 0.9 }} /></svg>
+                                  <svg viewBox="0 0 36 36" className="w-16 h-16 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#E3EAF0" strokeWidth="4" /><motion.circle cx="18" cy="18" r="15.5" fill="none" stroke="#267A56" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray="100" initial={{ strokeDashoffset: 100 }} animate={{ strokeDashoffset: 100 - comp.pct }} transition={{ duration: 0.9 }} /></svg>
                                   <span className="absolute inset-0 flex items-center justify-center font-data font-bold text-sm">{comp.pct}%</span>
                                 </div>
                                 <div className="min-w-0 flex-1">
@@ -770,7 +770,7 @@ export default function BusinessDashboard() {
                               attribution='&copy; <a href="https://stadiamaps.com/">Stadia Maps</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                             />
                             <FlyTo center={[selected.latitude, selected.longitude]} />
-                            <Circle center={[selected.latitude, selected.longitude]} radius={2000} pathOptions={{ color: '#24406B', weight: 2, dashArray: '8 8', fillColor: '#B8D8EA', fillOpacity: 0.2 }} />
+                            <Circle center={[selected.latitude, selected.longitude]} radius={2000} pathOptions={{ color: '#33658A', weight: 2, dashArray: '8 8', fillColor: '#C6D9E5', fillOpacity: 0.2 }} />
                             <Marker position={[selected.latitude, selected.longitude]} icon={pinIcon(selected)} />
                           </MapContainer>
 
@@ -786,7 +786,7 @@ export default function BusinessDashboard() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <OpenToggle b={selected} busy={busyKey === selected.key} onToggle={(v) => patch(selected, { is_open: v }, v ? 'Usaha ditandai buka' : 'Usaha ditandai tutup sementara').catch(() => {})} />
-                                  <button type="button" onClick={() => setPromoFor(selected)} className="shrink-0 flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-4 py-2.5 rounded-xl transition-colors">
+                                  <button type="button" onClick={() => setPromoFor(selected)} className="shrink-0 flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold px-4 py-2.5 rounded-xl transition-colors">
                                     <Megaphone size={16} /> {selected.promo ? 'Ubah Promo' : 'Pasang Promo'}
                                   </button>
                                 </div>

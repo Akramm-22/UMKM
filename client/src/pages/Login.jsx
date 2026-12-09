@@ -27,16 +27,16 @@ export function AuthSidePanel({ title, subtitle }) {
       <div className="relative flex-1 min-h-0 mt-4 flex items-end justify-center">
         {/* skyline kota */}
         <svg viewBox="0 0 400 120" className="absolute bottom-0 inset-x-0 w-full" aria-hidden="true">
-          <rect x="10" y="40" width="52" height="80" rx="4" fill="#B8D8EA" opacity="0.55" />
-          <rect x="72" y="18" width="62" height="102" rx="4" fill="#B8D8EA" opacity="0.4" />
-          <rect x="258" y="30" width="58" height="90" rx="4" fill="#B8D8EA" opacity="0.5" />
-          <rect x="326" y="55" width="62" height="65" rx="4" fill="#B8D8EA" opacity="0.4" />
+          <rect x="10" y="40" width="52" height="80" rx="4" fill="#C6D9E5" opacity="0.55" />
+          <rect x="72" y="18" width="62" height="102" rx="4" fill="#C6D9E5" opacity="0.4" />
+          <rect x="258" y="30" width="58" height="90" rx="4" fill="#C6D9E5" opacity="0.5" />
+          <rect x="326" y="55" width="62" height="65" rx="4" fill="#C6D9E5" opacity="0.4" />
           {[0, 1, 2].map((r) =>
             [0, 1].map((c) => (
-              <rect key={`${r}-${c}`} x={84 + c * 22} y={32 + r * 24} width="12" height="12" rx="2" fill="#EEF6FB" />
+              <rect key={`${r}-${c}`} x={84 + c * 22} y={32 + r * 24} width="12" height="12" rx="2" fill="#EFF3F6" />
             ))
           )}
-          <rect x="0" y="116" width="400" height="4" rx="2" fill="#8FBEDC" opacity="0.6" />
+          <rect x="0" y="116" width="400" height="4" rx="2" fill="#86BBD8" opacity="0.6" />
         </svg>
 
         {/* karakter flat berjalan sambil menatap HP — pin & makanan di atas HP */}
@@ -57,27 +57,27 @@ export function AuthSidePanel({ title, subtitle }) {
 
           <svg viewBox="0 0 220 240" className="relative w-56 xl:w-64 drop-shadow-xl" aria-hidden="true">
             {/* kepala menunduk menatap HP */}
-            <circle cx="128" cy="50" r="17" fill="#F2BC94" />
-            <path d="M111 50 q-2 -20 17 -20 q17 0 19 14 q1 6 -5 8 q-1 -11 -14 -11 q-14 0 -15 13 z" fill="#0F1E3D" />
-            <path d="M111 50 q0 8 5 12 l4 -8 q-5 0 -9 -4 z" fill="#0F1E3D" />
+            <circle cx="128" cy="50" r="17" fill="#E9C4AC" />
+            <path d="M111 50 q-2 -20 17 -20 q17 0 19 14 q1 6 -5 8 q-1 -11 -14 -11 q-14 0 -15 13 z" fill="#2F4858" />
+            <path d="M111 50 q0 8 5 12 l4 -8 q-5 0 -9 -4 z" fill="#2F4858" />
             {/* badan kaos kuning condong ke depan */}
-            <path d="M110 64 q17 -8 33 0 l-2 56 q-17 7 -34 0 z" fill="#FFC914" />
+            <path d="M110 64 q17 -8 33 0 l-2 56 q-17 7 -34 0 z" fill="#F6AE2D" />
             {/* lengan depan memegang HP */}
-            <path d="M134 76 q12 6 18 16" stroke="#FFC914" strokeWidth="13" fill="none" strokeLinecap="round" />
-            <path d="M152 92 q8 4 14 6" stroke="#F2BC94" strokeWidth="9" fill="none" strokeLinecap="round" />
+            <path d="M134 76 q12 6 18 16" stroke="#F6AE2D" strokeWidth="13" fill="none" strokeLinecap="round" />
+            <path d="M152 92 q8 4 14 6" stroke="#E9C4AC" strokeWidth="9" fill="none" strokeLinecap="round" />
             {/* HP */}
-            <rect x="162" y="80" width="13" height="22" rx="3.5" fill="#16294F" transform="rotate(18 168 91)" />
-            <rect x="164.5" y="83" width="8" height="13" rx="1.5" fill="#4A90D9" transform="rotate(18 168 91)" />
-            <circle cx="166" cy="99" r="5.5" fill="#F2BC94" />
+            <rect x="162" y="80" width="13" height="22" rx="3.5" fill="#31536B" transform="rotate(18 168 91)" />
+            <rect x="164.5" y="83" width="8" height="13" rx="1.5" fill="#33658A" transform="rotate(18 168 91)" />
+            <circle cx="166" cy="99" r="5.5" fill="#E9C4AC" />
             {/* lengan belakang */}
-            <path d="M116 78 q-6 16 2 28" stroke="#FFC914" strokeWidth="12" fill="none" strokeLinecap="round" />
-            <circle cx="119" cy="109" r="5.5" fill="#F2BC94" />
+            <path d="M116 78 q-6 16 2 28" stroke="#F6AE2D" strokeWidth="12" fill="none" strokeLinecap="round" />
+            <circle cx="119" cy="109" r="5.5" fill="#E9C4AC" />
             {/* kaki melangkah lebar */}
-            <path d="M119 118 q-16 36 -42 80" stroke="#16294F" strokeWidth="15" fill="none" strokeLinecap="round" />
-            <path d="M130 118 q18 34 28 84" stroke="#16294F" strokeWidth="15" fill="none" strokeLinecap="round" />
+            <path d="M119 118 q-16 36 -42 80" stroke="#31536B" strokeWidth="15" fill="none" strokeLinecap="round" />
+            <path d="M130 118 q18 34 28 84" stroke="#31536B" strokeWidth="15" fill="none" strokeLinecap="round" />
             {/* sepatu */}
-            <ellipse cx="72" cy="203" rx="13" ry="6" fill="#fff" stroke="#0F1E3D" strokeWidth="2.5" />
-            <ellipse cx="162" cy="207" rx="13" ry="6" fill="#fff" stroke="#0F1E3D" strokeWidth="2.5" />
+            <ellipse cx="72" cy="203" rx="13" ry="6" fill="#fff" stroke="#2F4858" strokeWidth="2.5" />
+            <ellipse cx="162" cy="207" rx="13" ry="6" fill="#fff" stroke="#2F4858" strokeWidth="2.5" />
           </svg>
         </div>
       </div>
@@ -189,7 +189,7 @@ export default function Login() {
               disabled={loading}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
-              className="w-full flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 text-navy-800 font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-yellow-500/25 transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white font-heading font-bold py-3.5 rounded-xl shadow-lg shadow-navy-800/25 transition-colors"
             >
               {loading ? 'Memproses…' : 'Masuk'} <ArrowRight size={17} />
             </motion.button>

@@ -18,8 +18,8 @@ const PILOT_CENTER = [-6.2, 106.816666];
 
 const pinIcon = L.divIcon({
   className: '',
-  html: `<div style="width:34px;height:34px;background:#FFC914;border:3px solid #0F1E3D;border-radius:50% 50% 50% 6px;
-    transform:rotate(-45deg);box-shadow:0 6px 14px rgba(15,30,61,.35)"></div>`,
+  html: `<div style="width:34px;height:34px;background:#F6AE2D;border:3px solid #2F4858;border-radius:50% 50% 50% 6px;
+    transform:rotate(-45deg);box-shadow:0 6px 14px rgba(47, 72, 88,.35)"></div>`,
   iconSize: [34, 34],
   iconAnchor: [17, 34],
 });

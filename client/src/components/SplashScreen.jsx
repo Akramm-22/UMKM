@@ -5,9 +5,9 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 const SEEN_KEY = 'pl_splash_seen';
 const DURATION = 4300;
 const EASE = [0.76, 0, 0.24, 1];
-const BG = '#16294F';
+const BG = '#31536B';
 const INK = '#F4F8FC';
-const YELLOW = '#FFC914';
+const YELLOW = '#F6AE2D';
 
 // babak: kurir melintas di depan pasar → adegan turun → logo dirakit → titik muat
 const T = { rideIn: 0.35, rideOut: 1.85, sceneOut: 2.3, logo: 2.55, dots: 3.35 };
@@ -28,7 +28,7 @@ const SPARKS = [
   { x: '6%', y: '58%', r: 4, d: 1.1 },
   { x: '50%', y: '92%', r: 3, d: 0.2 },
 ];
-const BUNTING = ['#FFC914', '#E05252', '#F4F8FC', '#4A90D9'];
+const BUNTING = ['#F6AE2D', '#B84141', '#F4F8FC', '#33658A'];
 const SKIN = '#E8B98A';
 
 // siluet kota di kejauhan + matahari sore: memberi kedalaman di belakang pasar
@@ -85,37 +85,37 @@ function Bunting({ reduce }) {
 function VendorCart({ reduce }) {
   return (
     <motion.g initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 18, delay: 0.45 }}>
-      <ellipse cx="270" cy="231" rx="40" ry="3" fill="#0A1428" opacity=".35" />
+      <ellipse cx="270" cy="231" rx="40" ry="3" fill="#263B49" opacity=".35" />
       {/* pedagang di balik gerobak */}
       <motion.g animate={reduce ? undefined : { y: [0, -1.2, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}>
-        <rect x="281" y="200" width="14" height="16" rx="5" fill="#E05252" />
+        <rect x="281" y="200" width="14" height="16" rx="5" fill="#B84141" />
         <circle cx="288" cy="194" r="6" fill={SKIN} />
-        <path d="M281 192a7 7 0 0 1 14 0z" fill="#0A1428" />
+        <path d="M281 192a7 7 0 0 1 14 0z" fill="#263B49" />
       </motion.g>
       {/* payung gerobak */}
       <rect x="275" y="176" width="1.6" height="36" fill={INK} />
       <path d="M250 182a26 12 0 0 1 52 0z" fill={YELLOW} />
-      <path d="M263 182a13 12 0 0 1 26 0z" fill="#E05252" opacity=".85" />
+      <path d="M263 182a13 12 0 0 1 26 0z" fill="#B84141" opacity=".85" />
       {/* badan gerobak */}
       <rect x="256" y="210" width="44" height="15" rx="2" fill={INK} />
       <rect x="256" y="210" width="44" height="4" fill="#D6E6F2" />
       <rect x="262" y="216" width="20" height="6" rx="1" fill={YELLOW} />
-      <circle cx="264" cy="227" r="4" fill="#0A1428" />
-      <circle cx="292" cy="227" r="4" fill="#0A1428" />
+      <circle cx="264" cy="227" r="4" fill="#263B49" />
+      <circle cx="292" cy="227" r="4" fill="#263B49" />
       {/* pembeli menerima pesanan */}
       <motion.g animate={reduce ? undefined : { y: [0, -1, 0] }} transition={{ duration: 1.5, delay: 0.3, repeat: Infinity, ease: 'easeInOut' }}>
-        <rect x="236" y="204" width="13" height="18" rx="5" fill="#4A90D9" />
-        <rect x="238" y="220" width="4" height="10" fill="#0A1428" />
-        <rect x="244" y="220" width="4" height="10" fill="#0A1428" />
+        <rect x="236" y="204" width="13" height="18" rx="5" fill="#33658A" />
+        <rect x="238" y="220" width="4" height="10" fill="#263B49" />
+        <rect x="244" y="220" width="4" height="10" fill="#263B49" />
         <circle cx="242.5" cy="197" r="6" fill={SKIN} />
-        <path d="M236.5 196a6 6 0 0 1 12 0z" fill="#0A1428" />
+        <path d="M236.5 196a6 6 0 0 1 12 0z" fill="#263B49" />
         <path d="M247 210l9 1" stroke={SKIN} strokeWidth="3" strokeLinecap="round" />
       </motion.g>
       {/* hati kecil: transaksi berhasil */}
       {!reduce && (
         <motion.path
           d="M262 200c-2-3-7-2-6 2 1 3 6 6 6 6s5-3 6-6c1-4-4-5-6-2z"
-          fill="#E05252"
+          fill="#B84141"
           initial={{ opacity: 0, y: 0, scale: 0 }}
           animate={{ opacity: [0, 1, 0], y: [0, -14, -22], scale: [0, 1.1, 0.9] }}
           transition={{ duration: 1.3, delay: 1.1, ease: 'easeOut' }}
@@ -177,15 +177,15 @@ function Market() {
         <path d="M48 176h78l-6 14H54z" fill={YELLOW} />
         {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${54 + i * 11} 190l3-14h6l-3 14z`} fill={INK} opacity=".9" />)}
         <rect x="60" y="198" width="22" height="32" rx="2" fill={BG} opacity=".85" />
-        <rect x="92" y="198" width="22" height="18" rx="2" fill="#8FBEDC" />
+        <rect x="92" y="198" width="22" height="18" rx="2" fill="#86BBD8" />
       </motion.g>
       {/* ruko kanan */}
       <motion.g {...rise(0.2)}>
         <rect x="238" y="172" width="66" height="58" fill={INK} />
         <rect x="238" y="164" width="66" height="8" fill="#D6E6F2" />
-        <path d="M234 180h74l-6 14h-62z" fill="#E05252" />
+        <path d="M234 180h74l-6 14h-62z" fill="#B84141" />
         {[0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${241 + i * 12} 194l3-14h6l-3 14z`} fill={INK} opacity=".9" />)}
-        <rect x="246" y="202" width="20" height="16" rx="2" fill="#8FBEDC" />
+        <rect x="246" y="202" width="20" height="16" rx="2" fill="#86BBD8" />
         <rect x="276" y="200" width="20" height="30" rx="2" fill={BG} opacity=".85" />
       </motion.g>
       {/* pendopo pasar beratap tumpang */}
@@ -197,8 +197,8 @@ function Market() {
         <path d="M166 122h32l-16-18z" fill={INK} />
         <circle cx="182" cy="101" r="3" fill={YELLOW} />
         <rect x="170" y="190" width="24" height="40" rx="12" fill={BG} opacity=".85" />
-        <rect x="144" y="184" width="16" height="22" rx="8" fill="#8FBEDC" />
-        <rect x="204" y="184" width="16" height="22" rx="8" fill="#8FBEDC" />
+        <rect x="144" y="184" width="16" height="22" rx="8" fill="#86BBD8" />
+        <rect x="204" y="184" width="16" height="22" rx="8" fill="#86BBD8" />
         <rect x="160" y="172" width="44" height="8" rx="2" fill={YELLOW} />
       </motion.g>
     </g>
@@ -208,10 +208,10 @@ function Market() {
 function Wheel({ cx, reduce }) {
   return (
     <g transform={`translate(${cx} 40)`}>
-      <circle r="7.5" fill="#0A1428" />
+      <circle r="7.5" fill="#263B49" />
       <circle r="3.2" fill={INK} />
       <motion.g animate={reduce ? undefined : { rotate: 360 }} transition={{ duration: 0.35, repeat: Infinity, ease: 'linear' }}>
-        <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#3A5680" strokeWidth="1.2" />
+        <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#526B7D" strokeWidth="1.2" />
       </motion.g>
     </g>
   );
@@ -226,7 +226,7 @@ function Scooter({ reduce }) {
       transition={{ duration: T.rideOut + 0.55 - T.rideIn, delay: T.rideIn, times: [0, 0.45, 0.72, 1], ease: ['easeOut', 'linear', 'easeIn'] }}
     >
       <g transform="translate(0 182) scale(1.35)">
-      <ellipse cx="31" cy="48" rx="30" ry="2.6" fill="#0A1428" opacity=".45" />
+      <ellipse cx="31" cy="48" rx="30" ry="2.6" fill="#263B49" opacity=".45" />
       {/* kepulan debu saat tancap gas */}
       {!reduce && [0, 1, 2].map((i) => (
         <motion.circle
@@ -269,11 +269,11 @@ function Scooter({ reduce }) {
         {/* pengendara */}
         <path d="M26 30l6-16h8l4 16z" fill={INK} />
         <circle cx="36" cy="7" r="7" fill={YELLOW} />
-        <path d="M37 3.5h6.5a6 6 0 0 1-1.5 5H37z" fill="#0A1428" opacity=".8" />
+        <path d="M37 3.5h6.5a6 6 0 0 1-1.5 5H37z" fill="#263B49" opacity=".8" />
         <path d="M38 18l12 6" stroke={INK} strokeWidth="3.4" strokeLinecap="round" />
         {/* bodi skuter */}
-        <path d="M4 34c0-6 6-9 14-9h12l6 6h10l6-14h5l-5 17c4 1 7 4 7 8H4z" fill="#E05252" />
-        <path d="M50 17h6" stroke="#0A1428" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M4 34c0-6 6-9 14-9h12l6 6h10l6-14h5l-5 17c4 1 7 4 7 8H4z" fill="#B84141" />
+        <path d="M50 17h6" stroke="#263B49" strokeWidth="2.4" strokeLinecap="round" />
         <Wheel cx={10} reduce={reduce} />
         <Wheel cx={52} reduce={reduce} />
       </motion.g>
@@ -301,7 +301,7 @@ function Scene({ reduce }) {
       <VendorCart reduce={reduce} />
       {/* jalan dengan marka yang bergulir */}
       <motion.rect x="-200" y="230" width="760" height="38" fill="#0F1E38" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.6, ease: 'easeOut' }} style={{ originX: 0.5, transformBox: 'fill-box' }} />
-      <rect x="-200" y="230" width="760" height="2" fill="#3A5680" />
+      <rect x="-200" y="230" width="760" height="2" fill="#526B7D" />
       <g clipPath="url(#splash-road)">
         <motion.g animate={reduce ? undefined : { x: [0, -40] }} transition={{ duration: 0.5, repeat: Infinity, ease: 'linear' }}>
           {Array.from({ length: 22 }, (_, i) => <rect key={i} x={-200 + i * 40} y="248" width="20" height="2.4" rx="1.2" fill={INK} opacity=".55" />)}
@@ -435,7 +435,7 @@ export default function SplashScreen() {
               {/* cahaya lembut di belakang logo saat roda mendarat */}
               <motion.div
                 className="absolute w-[34rem] h-[34rem] max-w-[120vw] rounded-full pointer-events-none"
-                style={{ background: 'radial-gradient(circle, rgba(255,201,20,.16) 0%, rgba(255,201,20,0) 60%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(246, 174, 45,.16) 0%, rgba(246, 174, 45,0) 60%)' }}
                 initial={{ opacity: 0, scale: 0.5 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 1.2, delay: reduce ? 0 : T.logo + 0.5, ease: 'easeOut' }}

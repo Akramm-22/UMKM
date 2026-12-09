@@ -114,7 +114,7 @@ export default function TrendingSection({ onSelect }) {
 
   return (
     <section id="promo" className="relative bg-blue-50 border-y border-blue-200 py-16 overflow-hidden">
-      <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(255,201,20,.14) 0%, rgba(255,201,20,0) 65%)' }} aria-hidden="true" />
+      <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(246, 174, 45,.14) 0%, rgba(246, 174, 45,0) 65%)' }} aria-hidden="true" />
       <div className="relative max-w-6xl mx-auto px-5">
         <motion.div
           {...scrollReveal(0.3)}
@@ -206,7 +206,7 @@ export default function TrendingSection({ onSelect }) {
                       </span>
                     )}
                     {b.promo && (
-                      <span className="bg-yellow-500 text-navy-800 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-lg shadow-yellow-500/30">
+                      <span className="bg-yellow-500 text-navy-800 text-[11px] font-bold px-2.5 py-1 rounded-full shadow-lg shadow-navy-800/30">
                         {b.promo}
                       </span>
                     )}
@@ -274,7 +274,7 @@ export default function TrendingSection({ onSelect }) {
               >
                 <div className="blob-morph absolute -top-12 -right-12 w-44 h-44 bg-yellow-500/15 pointer-events-none" aria-hidden="true" />
                 <div className="blob-morph-slow absolute -bottom-14 -left-10 w-40 h-40 bg-blue-400/15 pointer-events-none" aria-hidden="true" />
-                <span className="relative w-14 h-14 rounded-full bg-yellow-500 text-navy-800 flex items-center justify-center shadow-lg shadow-yellow-500/30">
+                <span className="relative w-14 h-14 rounded-full bg-yellow-500 text-navy-800 flex items-center justify-center shadow-lg shadow-navy-800/30">
                   <MapPin size={24} />
                 </span>
                 <div className="relative">

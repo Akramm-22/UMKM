@@ -42,11 +42,11 @@ export function BaseTiles({ layer }) {
 }
 
 export const CAT_STYLE = {
-  kuliner: { color: '#F2771A', emoji: '🍜', label: 'Kuliner' },
-  jasa: { color: '#4A90D9', emoji: '🔧', label: 'Jasa' },
-  toko: { color: '#2E9E6B', emoji: '🛒', label: 'Toko' },
+  kuliner: { color: '#D45B23', emoji: '🍜', label: 'Kuliner' },
+  jasa: { color: '#33658A', emoji: '🔧', label: 'Jasa' },
+  toko: { color: '#267A56', emoji: '🛒', label: 'Toko' },
 };
-const styleOf = (cat) => CAT_STYLE[cat] ?? { color: '#4A90D9', emoji: '📍', label: 'Usaha' };
+const styleOf = (cat) => CAT_STYLE[cat] ?? { color: '#33658A', emoji: '📍', label: 'Usaha' };
 const esc = (s) => String(s ?? '').replace(/[<>&"]/g, '');
 
 const iconCache = new Map();
@@ -61,9 +61,9 @@ function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
   const key = `${biz.id}|${selected}|${hovered}|${favorite}|${showLabel}|${open}`;
   return cached(key, () => {
     const s = selected ? 46 : hovered ? 40 : 34;
-    const fill = selected ? '#16294F' : st.color;
-    const ring = selected ? '#FFC914' : '#fff';
-    const dot = open === true ? '#2E9E6B' : open === false ? '#E05252' : null;
+    const fill = selected ? '#31536B' : st.color;
+    const ring = selected ? '#F6AE2D' : '#fff';
+    const dot = open === true ? '#267A56' : open === false ? '#B84141' : null;
     const label = showLabel || selected || hovered
       ? `<span class="pl-pin-label${selected ? ' is-sel' : ''}">${esc(biz.name.length > 22 ? `${biz.name.slice(0, 21)}…` : biz.name)}</span>`
       : '';
@@ -88,7 +88,7 @@ function pinIcon(biz, { selected, hovered, favorite, showLabel, open }) {
 
 const dotIcon = (cat) => cached(`dot|${cat}`, () => L.divIcon({
   className: '',
-  html: `<span style="display:block;width:11px;height:11px;border-radius:50%;background:${styleOf(cat).color};border:2px solid #fff;box-shadow:0 1px 3px rgba(15,30,61,.35);opacity:.75"></span>`,
+  html: `<span style="display:block;width:11px;height:11px;border-radius:50%;background:${styleOf(cat).color};border:2px solid #fff;box-shadow:0 1px 3px rgba(47, 72, 88,.35);opacity:.75"></span>`,
   iconSize: [11, 11],
   iconAnchor: [5.5, 5.5],
 }));
@@ -199,7 +199,7 @@ export function BusinessMarkers({ items, context, selectedId, hoveredId, favorit
 const MODE_STYLE = {
   driving: { color: '#2F7BD8', dash: null },
   motorcycle: { color: '#2F7BD8', dash: null },
-  cycling: { color: '#2E9E6B', dash: null },
+  cycling: { color: '#267A56', dash: null },
   walking: { color: '#2F7BD8', dash: '1 11' },
 };
 
@@ -242,7 +242,7 @@ export function RouteLayer({ route, origin, onPickAlt, focusStep, onStep }) {
       {alts.map(({ r, i }) => (
         <Polyline key={`alt-${i}`} positions={r.coords} pathOptions={{ color: '#BCD0E6', weight: 6, opacity: 1, lineCap: 'round', dashArray: st.dash }} eventHandlers={{ click: () => onPickAlt(i) }} />
       ))}
-      <Polyline positions={route.coords} pathOptions={{ color: '#0F1E3D', weight: 11, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
+      <Polyline positions={route.coords} pathOptions={{ color: '#2F4858', weight: 11, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }} interactive={false} />
       <Polyline positions={route.coords} pathOptions={{ color: st.color, weight: 7, opacity: 1, lineCap: 'round', lineJoin: 'round', dashArray: st.dash }} interactive={false} />
 
       {/* sambungan jalan kaki dari titik jalan terdekat ke lokasi sebenarnya */}

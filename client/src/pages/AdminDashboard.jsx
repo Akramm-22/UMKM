@@ -44,16 +44,16 @@ const BIZ_INIT = [
 });
 
 const STATUS_META = {
-  approved: { label: 'Tayang', cls: 'bg-success/10 text-success', color: '#2E9E6B', icon: BadgeCheck },
-  pending: { label: 'Menunggu', cls: 'bg-yellow-500/15 text-yellow-600', color: '#E6B000', icon: Hourglass },
-  reported: { label: 'Dilaporkan', cls: 'bg-danger/10 text-danger', color: '#E05252', icon: Flag },
-  rejected: { label: 'Ditangguhkan', cls: 'bg-blue-200 text-navy-500', color: '#5B7A99', icon: EyeOff },
+  approved: { label: 'Tayang', cls: 'bg-success/10 text-success', color: '#267A56', icon: BadgeCheck },
+  pending: { label: 'Menunggu', cls: 'bg-yellow-500/15 text-yellow-600', color: '#B77916', icon: Hourglass },
+  reported: { label: 'Dilaporkan', cls: 'bg-danger/10 text-danger', color: '#B84141', icon: Flag },
+  rejected: { label: 'Ditangguhkan', cls: 'bg-blue-200 text-navy-500', color: '#617B8E', icon: EyeOff },
 };
 
 const CAT_META = {
-  Kuliner: { icon: ForkKnife, color: '#F2771A' },
-  Jasa: { icon: Wrench, color: '#4A90D9' },
-  Toko: { icon: Basket, color: '#2E9E6B' },
+  Kuliner: { icon: ForkKnife, color: '#D45B23' },
+  Jasa: { icon: Wrench, color: '#33658A' },
+  Toko: { icon: Basket, color: '#267A56' },
 };
 
 const ACTIVITIES = [
@@ -440,7 +440,7 @@ export default function AdminDashboard() {
                 title={sidebarCollapsed ? n.label : undefined}
               >
                 {active && (
-                  <motion.span layoutId="nav-pill" className="absolute inset-0 bg-yellow-500 rounded-xl shadow-lg shadow-yellow-500/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
+                  <motion.span layoutId="nav-pill" className="absolute inset-0 bg-yellow-500 rounded-xl shadow-lg shadow-navy-800/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />
                 )}
                 <span className={`relative flex items-center w-full ${sidebarCollapsed ? 'justify-center' : 'gap-3'}`}>
                   <n.icon size={17} />
@@ -643,7 +643,7 @@ export default function AdminDashboard() {
               {/* ringkasan status sekaligus filter */}
               <motion.div {...rise(0.05)} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5" role="radiogroup" aria-label="Filter status usaha">
                 {['semua', 'approved', 'pending', 'reported', 'rejected'].map((f) => {
-                  const m = f === 'semua' ? { label: 'Semua usaha', icon: Building2, color: '#0F2A4A' } : STATUS_META[f];
+                  const m = f === 'semua' ? { label: 'Semua usaha', icon: Building2, color: '#2F4858' } : STATUS_META[f];
                   const count = f === 'semua' ? biz.length : biz.filter((b) => b.status === f).length;
                   const pct = biz.length ? (count / biz.length) * 100 : 0;
                   const active = filter === f;
@@ -659,7 +659,7 @@ export default function AdminDashboard() {
                       <span className="flex items-center justify-between">
                         <span
                           className="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:-rotate-6"
-                          style={{ background: active ? 'rgba(255,255,255,.1)' : `${m.color}18`, color: active ? (f === 'semua' ? '#FFC914' : m.color) : m.color }}
+                          style={{ background: active ? 'rgba(255,255,255,.1)' : `${m.color}18`, color: active ? (f === 'semua' ? '#F6AE2D' : m.color) : m.color }}
                         >
                           <m.icon size={17} />
                         </span>
@@ -667,7 +667,7 @@ export default function AdminDashboard() {
                       </span>
                       <span className={`block text-[11px] font-bold mt-2.5 ${active ? 'text-blue-200' : 'text-navy-600'}`}>{m.label}</span>
                       <span className={`block h-1 rounded-full mt-2 overflow-hidden ${active ? 'bg-white/10' : 'bg-blue-100'}`}>
-                        <motion.span className="block h-full rounded-full" style={{ background: f === 'semua' ? '#FFC914' : m.color }} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+                        <motion.span className="block h-full rounded-full" style={{ background: f === 'semua' ? '#F6AE2D' : m.color }} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, ease: 'easeOut' }} />
                       </span>
                     </button>
                   );
@@ -695,7 +695,7 @@ export default function AdminDashboard() {
                 <div className="divide-y divide-blue-100">
                   <AnimatePresence initial={false}>
                     {filtered.map((b, i) => {
-                      const cat = CAT_META[String(b.cat ?? '').replace(/^./, (c) => c.toUpperCase())] ?? { icon: Store, color: '#4A6B8A' };
+                      const cat = CAT_META[String(b.cat ?? '').replace(/^./, (c) => c.toUpperCase())] ?? { icon: Store, color: '#526B7D' };
                       const st = STATUS_META[b.status];
                       return (
                         <motion.div
@@ -780,9 +780,9 @@ export default function AdminDashboard() {
           {/* ═══ LAPORAN ═══ */}
           {view === 'laporan' && (() => {
             const TABS = [
-              { k: 'open', l: 'Perlu ditinjau', icon: Flag, color: '#E05252' },
-              { k: 'resolved', l: 'Ditindaklanjuti', icon: BadgeCheck, color: '#2E9E6B' },
-              { k: 'dismissed', l: 'Tidak terbukti', icon: X, color: '#5B7A99' },
+              { k: 'open', l: 'Perlu ditinjau', icon: Flag, color: '#B84141' },
+              { k: 'resolved', l: 'Ditindaklanjuti', icon: BadgeCheck, color: '#267A56' },
+              { k: 'dismissed', l: 'Tidak terbukti', icon: X, color: '#617B8E' },
             ];
             const shown = reports.filter((r) => r.status === reportTab);
             return (
@@ -801,7 +801,7 @@ export default function AdminDashboard() {
                       className={`group text-left rounded-2xl p-3.5 border transition-all ${active ? 'bg-navy-800 border-navy-800 text-white shadow-lg shadow-navy-800/20' : 'bg-white border-blue-200 hover:border-navy-500/40 hover:-translate-y-0.5'}`}
                     >
                       <span className="flex items-center justify-between">
-                        <span className="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:-rotate-6" style={{ background: active ? 'rgba(255,255,255,.1)' : `${t.color}18`, color: active && t.k === 'dismissed' ? '#8FBEDC' : t.color }}>
+                        <span className="w-8 h-8 rounded-xl flex items-center justify-center transition-transform group-hover:-rotate-6" style={{ background: active ? 'rgba(255,255,255,.1)' : `${t.color}18`, color: active && t.k === 'dismissed' ? '#86BBD8' : t.color }}>
                           <t.icon size={17} />
                         </span>
                         <span className={`font-data font-bold text-xl ${active ? 'text-white' : 'text-navy-800'}`}>{count}</span>
@@ -1002,24 +1002,24 @@ export default function AdminDashboard() {
               {
                 icon: ShieldCheck, title: 'Verifikasi', sub: 'Aturan saat usaha baru mendaftar',
                 items: [
-                  { k: 'strict', icon: ShieldCheck, color: '#2E9E6B', t: 'Mode ketat', d: 'Wajibkan foto tempat usaha & nomor HP aktif saat mendaftar.' },
-                  { k: 'autoPub', icon: BadgeCheck, color: '#4A90D9', t: 'Auto-publikasi', d: 'Usaha dari pemilik yang sudah terverifikasi langsung tayang tanpa antre.' },
+                  { k: 'strict', icon: ShieldCheck, color: '#267A56', t: 'Mode ketat', d: 'Wajibkan foto tempat usaha & nomor HP aktif saat mendaftar.' },
+                  { k: 'autoPub', icon: BadgeCheck, color: '#33658A', t: 'Auto-publikasi', d: 'Usaha dari pemilik yang sudah terverifikasi langsung tayang tanpa antre.' },
                 ],
               },
               {
                 icon: TriangleAlert, title: 'Moderasi', sub: 'Laporan & ulasan dari konsumen',
                 items: [
-                  { k: 'reportFirst', icon: Flag, color: '#E05252', t: 'Prioritaskan laporan', d: 'Laporan konsumen yang belum ditinjau selalu tampil paling atas.' },
-                  { k: 'autoHide', icon: EyeOff, color: '#5B7A99', t: 'Sembunyikan otomatis', d: 'Usaha yang dilaporkan 3 kali atau lebih disembunyikan sementara dari peta.' },
+                  { k: 'reportFirst', icon: Flag, color: '#B84141', t: 'Prioritaskan laporan', d: 'Laporan konsumen yang belum ditinjau selalu tampil paling atas.' },
+                  { k: 'autoHide', icon: EyeOff, color: '#617B8E', t: 'Sembunyikan otomatis', d: 'Usaha yang dilaporkan 3 kali atau lebih disembunyikan sementara dari peta.' },
                   { k: 'reviewMod', icon: MessageSquare, color: '#8B5CF6', t: 'Moderasi ulasan', d: 'Ulasan baru ditinjau admin dulu sebelum tampil ke publik.' },
                 ],
               },
               {
                 icon: Bell, title: 'Notifikasi', sub: 'Kabar yang dikirim ke admin',
                 items: [
-                  { k: 'notifNew', icon: Store, color: '#F2771A', t: 'Pendaftaran baru', d: 'Tampilkan notifikasi saat ada usaha baru mendaftar.' },
-                  { k: 'notifReport', icon: Megaphone, color: '#E6B000', t: 'Laporan baru', d: 'Tampilkan notifikasi saat konsumen mengirim laporan.' },
-                  { k: 'email', icon: Bell, color: '#4A90D9', t: 'Ringkasan email harian', d: 'Kirim ringkasan antrean & laporan ke email admin tiap pagi.' },
+                  { k: 'notifNew', icon: Store, color: '#D45B23', t: 'Pendaftaran baru', d: 'Tampilkan notifikasi saat ada usaha baru mendaftar.' },
+                  { k: 'notifReport', icon: Megaphone, color: '#B77916', t: 'Laporan baru', d: 'Tampilkan notifikasi saat konsumen mengirim laporan.' },
+                  { k: 'email', icon: Bell, color: '#33658A', t: 'Ringkasan email harian', d: 'Kirim ringkasan antrean & laporan ke email admin tiap pagi.' },
                 ],
               },
             ];
@@ -1036,7 +1036,7 @@ export default function AdminDashboard() {
                         </Row>
                       ))}
                       {g.title === 'Verifikasi' && (
-                        <Row icon={Hourglass} color="#E6B000" title="Target SLA verifikasi" desc="Batas waktu standar untuk meninjau pendaftaran baru. Antrean yang lewat batas ditandai merah.">
+                        <Row icon={Hourglass} color="#B77916" title="Target SLA verifikasi" desc="Batas waktu standar untuk meninjau pendaftaran baru. Antrean yang lewat batas ditandai merah.">
                           <span className="inline-flex items-center gap-1.5 bg-blue-50 ring-1 ring-blue-200 rounded-xl px-3 py-1.5 text-xs font-bold text-navy-800">
                             <Lock size={13} className="text-navy-500" /> <span className="font-data">{SLA_HOURS}</span> jam
                           </span>
@@ -1080,7 +1080,7 @@ export default function AdminDashboard() {
                           type="button"
                           onClick={saveSettings}
                           disabled={!dirty}
-                          className="flex-1 flex items-center justify-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed text-navy-900 text-xs font-bold px-4 py-2.5 rounded-xl shadow-key active:translate-y-[2px] transition-colors"
+                          className="flex-1 flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-key active:translate-y-[2px] transition-colors"
                         >
                           <Save size={15} /> Simpan
                         </motion.button>

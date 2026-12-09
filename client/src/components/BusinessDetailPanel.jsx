@@ -95,7 +95,7 @@ function LoginGate({ text }) {
   return (
     <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-center">
       <p className="text-sm text-navy-700">{text}</p>
-      <Link to="/login" className="mt-3 inline-flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-xs font-heading font-bold px-4 py-2.5 rounded-xl transition-colors">
+      <Link to="/login" className="mt-3 inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-heading font-bold px-4 py-2.5 rounded-xl transition-colors">
         <LogIn size={14} /> Masuk dulu yuk
       </Link>
     </div>

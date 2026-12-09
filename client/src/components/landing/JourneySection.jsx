@@ -97,7 +97,7 @@ function Preview({ step }) {
     <div className={`${frame} p-0 overflow-hidden`}>
       <div className="relative h-28 bg-blue-100 bg-dots">
         <svg viewBox="0 0 200 110" className="absolute inset-0 w-full h-full" aria-hidden="true">
-          <path d="M20 95 q40 -30 70 -40 q40 -14 80 -40" stroke="#16294F" strokeWidth="4" fill="none" strokeLinecap="round" strokeDasharray="1 7" />
+          <path d="M20 95 q40 -30 70 -40 q40 -14 80 -40" stroke="#31536B" strokeWidth="4" fill="none" strokeLinecap="round" strokeDasharray="1 7" />
         </svg>
         <span className="absolute left-[18%] bottom-2 w-3.5 h-3.5 rounded-full bg-info border-2 border-white shadow" />
         <span className="absolute right-[12%] top-1 w-8 h-8 rounded-full rounded-bl-none -rotate-45 bg-navy-800 border-2 border-white shadow flex items-center justify-center"><span className="rotate-45 text-sm">🍜</span></span>

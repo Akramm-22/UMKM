@@ -120,18 +120,18 @@ export default function Landing() {
                 <Link to="/login" className="text-sm font-bold text-blue-50 px-5 py-2.5 rounded-full border border-blue-300/40 hover:border-yellow-500 hover:text-yellow-500 transition-colors">
                   Masuk
                 </Link>
-                <MotionLink to="/register" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="hidden sm:block bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
+                <MotionLink to="/register" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="hidden sm:block bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
                   Daftar
                 </MotionLink>
               </>
             )}
             {user && user.role !== 'admin' && (
-              <MotionLink to={hasBusiness ? '/dashboard' : '/daftar-usaha'} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
+              <MotionLink to={hasBusiness ? '/dashboard' : '/daftar-usaha'} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
                 {hasBusiness ? <><LayoutGrid size={15} /> Dashboard</> : <><Store size={15} /> Daftar Usaha</>}
               </MotionLink>
             )}
             {user && user.role === 'admin' && (
-              <MotionLink to="/admin" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
+              <MotionLink to="/admin" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-heading font-bold px-5 py-2.5 rounded-full transition-colors">
                 <LayoutGrid size={15} /> Dashboard
               </MotionLink>
             )}
@@ -249,7 +249,7 @@ export default function Landing() {
                 type="submit"
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
-                className="shrink-0 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold text-sm px-6 py-3 rounded-full shadow-md shadow-yellow-500/30 transition-colors"
+                className="shrink-0 bg-brand-600 hover:bg-brand-700 text-white font-heading font-bold text-sm px-6 py-3 rounded-full shadow-md shadow-navy-800/30 transition-colors"
               >
                 Cari
               </motion.button>
@@ -293,7 +293,7 @@ export default function Landing() {
             {/* blob kuning utama */}
             <svg viewBox="0 0 200 200" className="absolute inset-0 m-auto w-full h-full" aria-hidden="true">
               <path
-                fill="#FFC914"
+                fill="#F6AE2D"
                 transform="translate(100 100) rotate(20)"
                 d="M38.1,-65.1C50.4,-58.2,61.9,-50,69.3,-38.7C76.8,-27.4,80.2,-13.7,79.7,-0.3C79.2,13.1,74.7,26.2,67.2,37.4C59.7,48.6,49.2,57.9,37.2,64.4C25.2,70.9,12.6,74.6,-0.7,75.8C-14,77,-28,75.7,-40.2,69.3C-52.4,62.9,-62.8,51.4,-69.5,38.1C-76.2,24.8,-79.2,9.9,-77.6,-4.3C-76,-18.5,-69.8,-32,-60.7,-42.8C-51.6,-53.6,-39.6,-61.7,-26.9,-68.3C-14.2,-74.9,-0.8,-80,11.9,-78.3C24.6,-76.6,37.8,-72,38.1,-65.1Z"
               />
@@ -301,7 +301,7 @@ export default function Landing() {
             {/* blob kecil powder blue di belakang */}
             <svg viewBox="0 0 200 200" className="absolute -left-6 top-2 w-32 h-32" aria-hidden="true">
               <path
-                fill="#B8D8EA"
+                fill="#C6D9E5"
                 transform="translate(100 100)"
                 d="M42.8,-62.3C55.2,-54.8,64.5,-42.5,69.9,-28.6C75.3,-14.7,76.8,0.8,72.5,14.5C68.2,28.2,58.1,40.1,46,49.6C33.9,59.1,19.8,66.2,4.4,67.7C-11,69.2,-27.7,65.1,-40.9,56.1C-54.1,47.1,-63.8,33.2,-68.5,17.6C-73.2,2,-72.9,-15.3,-65.9,-29.1C-58.9,-42.9,-45.2,-53.2,-31,-60.3C-16.8,-67.4,-2.1,-71.3,11.4,-69.4C24.9,-67.5,30.4,-69.8,42.8,-62.3Z"
               />
@@ -347,8 +347,8 @@ export default function Landing() {
         {/* wave berlapis menuju section putih (ref: Gxap) */}
         <div className="absolute bottom-0 left-0 right-0 pointer-events-none" aria-hidden="true">
           <svg viewBox="0 0 1440 120" preserveAspectRatio="none" className="w-full h-16 lg:h-24 block">
-            <path fill="#B8D8EA" opacity="0.5" d="M0,40 C240,90 480,10 720,40 C960,70 1200,110 1440,60 L1440,120 L0,120 Z" />
-            <path fill="#DCEBF5" opacity="0.8" d="M0,70 C260,100 520,30 780,55 C1040,80 1260,105 1440,85 L1440,120 L0,120 Z" />
+            <path fill="#C6D9E5" opacity="0.5" d="M0,40 C240,90 480,10 720,40 C960,70 1200,110 1440,60 L1440,120 L0,120 Z" />
+            <path fill="#E3EAF0" opacity="0.8" d="M0,70 C260,100 520,30 780,55 C1040,80 1260,105 1440,85 L1440,120 L0,120 Z" />
             <path fill="#FFFFFF" d="M0,95 C280,70 560,112 840,98 C1080,86 1280,100 1440,105 L1440,120 L0,120 Z" />
           </svg>
         </div>
@@ -426,8 +426,8 @@ export default function Landing() {
                   <path d="M150 0 q-14 160 30 320" stroke="#fff" strokeWidth="13" fill="none" />
                   <path d="M0 230 q200 -26 400 16" stroke="#fff" strokeWidth="9" fill="none" />
                   {/* rute biru ala Google Maps */}
-                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#16294F" strokeWidth="7" fill="none" strokeLinecap="round" />
-                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#4A90D9" strokeWidth="4" fill="none" strokeLinecap="round" />
+                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#31536B" strokeWidth="7" fill="none" strokeLinecap="round" />
+                  <path d="M70 265 q40 -40 85 -82 q50 -48 150 -98" stroke="#33658A" strokeWidth="4" fill="none" strokeLinecap="round" />
                 </svg>
                 {/* titik pengguna */}
                 <span className="absolute left-[14%] bottom-[14%] w-4 h-4 bg-info border-2 border-white rounded-full shadow-md" />
@@ -467,7 +467,7 @@ export default function Landing() {
               to="/explore"
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-bold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-yellow-500/25 transition-colors"
+              className="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-7 py-3.5 rounded-full shadow-lg shadow-navy-800/25 transition-colors"
             >
               Coba petanya sekarang <ArrowRight size={16} />
             </MotionLink>
@@ -523,7 +523,7 @@ export default function Landing() {
             <motion.div key={c.label} {...scrollReveal(0.2, i * 0.03)} whileHover={{ y: -5 }}>
               <Link
                 to="/explore"
-                className="group flex flex-col items-center gap-4 bg-white hover:bg-yellow-500 border border-blue-200 hover:border-yellow-500 rounded-[1.8rem] py-8 px-4 shadow-sm hover:shadow-xl hover:shadow-yellow-500/30 transition-all duration-300"
+                className="group flex flex-col items-center gap-4 bg-white hover:bg-yellow-500 border border-blue-200 hover:border-yellow-500 rounded-[1.8rem] py-8 px-4 shadow-sm hover:shadow-xl hover:shadow-navy-800/30 transition-all duration-300"
               >
                 <span className="w-20 h-20 rounded-full bg-white border border-blue-200 group-hover:border-transparent group-hover:shadow-md flex items-center justify-center transition-all duration-300">
                   <c.icon size={30} strokeWidth={1.5} className="text-navy-800" />
@@ -575,7 +575,7 @@ export default function Landing() {
               to={user && user.role !== 'admin' ? (hasBusiness ? '/dashboard' : '/daftar-usaha') : '/register'}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
-              className="shrink-0 flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-navy-800 font-heading font-bold px-7 py-4 rounded-full shadow-lg shadow-yellow-500/25 transition-colors"
+              className="shrink-0 flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-heading font-bold px-7 py-4 rounded-full shadow-lg shadow-navy-800/25 transition-colors"
             >
               {hasBusiness && user?.role !== 'admin' ? <><LayoutGrid size={18} /> Dashboard</> : <><Store size={18} /> Daftarkan Usaha</>}
             </MotionLink>
@@ -729,7 +729,7 @@ export default function Landing() {
                     rel="noreferrer"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    className="flex items-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-navy-800 text-sm font-bold px-5 py-3 rounded-xl transition-colors"
+                    className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold px-5 py-3 rounded-xl transition-colors"
                   >
                     <Phone size={15} /> Hubungi
                   </motion.a>

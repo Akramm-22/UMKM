@@ -25,7 +25,7 @@ export function CountUp({ value, decimals = 0, duration = 1.2, suffix = '' }) {
 }
 
 // garis tren mini bergaya tangga (step): hitungan harian, bukan kurva tebakan
-export function StepSpark({ values, color = '#FFC914', height = 26 }) {
+export function StepSpark({ values, color = '#F6AE2D', height = 26 }) {
   const max = Math.max(1, ...values);
   const w = 100;
   const n = Math.max(1, values.length);
@@ -42,7 +42,7 @@ export function StepSpark({ values, color = '#FFC914', height = 26 }) {
 }
 
 // kolom mini: hitungan harian diringkas ke beberapa batang agar data jarang tetap terbaca
-export function MiniBars({ values, color = '#FFC914', bars = 15, height = 40, unit = '' }) {
+export function MiniBars({ values, color = '#F6AE2D', bars = 15, height = 40, unit = '' }) {
   const gid = useId();
   const size = Math.max(1, Math.ceil(values.length / bars));
   const buckets = [];
@@ -117,17 +117,17 @@ export function RouteChart({ labels, series, height = 230 }) {
         </defs>
         {[0, nice / 2, nice].map((t) => (
           <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#0F1E3D" strokeOpacity={t ? 0.08 : 0.3} strokeDasharray={t ? '2 5' : undefined} />
-            <text x={pad.l - 8} y={y(t) + 3.5} textAnchor="end" fill="#3A5680" fontSize="10" fontFamily="JetBrains Mono, monospace">{t}</text>
+            <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#2F4858" strokeOpacity={t ? 0.08 : 0.3} strokeDasharray={t ? '2 5' : undefined} />
+            <text x={pad.l - 8} y={y(t) + 3.5} textAnchor="end" fill="#526B7D" fontSize="10" fontFamily="JetBrains Mono, monospace">{t}</text>
           </g>
         ))}
         {labels.map((l, i) => (
-          <line key={`t-${l}`} x1={x(i)} x2={x(i)} y1={H - pad.b} y2={H - pad.b + (i % step === 0 ? 6 : 3)} stroke="#0F1E3D" strokeOpacity=".35" />
+          <line key={`t-${l}`} x1={x(i)} x2={x(i)} y1={H - pad.b} y2={H - pad.b + (i % step === 0 ? 6 : 3)} stroke="#2F4858" strokeOpacity=".35" />
         ))}
         {labels.map((l, i) => i % step === 0 && (
-          <text key={l} x={x(i) + bw / 2} y={H - 6} textAnchor="middle" fill="#3A5680" fontSize="10" fontFamily="JetBrains Mono, monospace">{fmtDay(l)}</text>
+          <text key={l} x={x(i) + bw / 2} y={H - 6} textAnchor="middle" fill="#526B7D" fontSize="10" fontFamily="JetBrains Mono, monospace">{fmtDay(l)}</text>
         ))}
-        {hover != null && <rect x={x(hover)} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="#FFC914" fillOpacity=".16" rx="3" />}
+        {hover != null && <rect x={x(hover)} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="#F6AE2D" fillOpacity=".16" rx="3" />}
         {series.map((s, si) => {
           let d = '';
           s.values.forEach((v, i) => { d += `${i === 0 ? 'M' : 'L'}${x(i)},${y(v)} L${x(i + 1)},${y(v)} `; });
@@ -213,26 +213,26 @@ const arc = (from, to, r) => {
 // spidometer: jarum menunjuk persentase (mis. antrean yang masih dalam SLA)
 export function Gauge({ value, label, sub }) {
   const pct = Math.max(0, Math.min(100, value));
-  const color = pct >= 80 ? '#2E9E6B' : pct >= 50 ? '#E6B000' : '#E05252';
+  const color = pct >= 80 ? '#267A56' : pct >= 50 ? '#B77916' : '#B84141';
   return (
     <div className="relative w-full max-w-[15rem] mx-auto">
       <svg viewBox="0 0 200 170" className="w-full" role="img" aria-label={`${label}: ${Math.round(pct)}%`}>
-        <path d={arc(-120, 120, 78)} stroke="#EEF6FB" strokeWidth="14" fill="none" strokeLinecap="round" />
-        <path d={arc(-120, -40, 78)} stroke="#E05252" strokeOpacity=".22" strokeWidth="14" fill="none" />
-        <path d={arc(-40, 40, 78)} stroke="#E6B000" strokeOpacity=".22" strokeWidth="14" fill="none" />
-        <path d={arc(40, 120, 78)} stroke="#2E9E6B" strokeOpacity=".22" strokeWidth="14" fill="none" />
+        <path d={arc(-120, 120, 78)} stroke="#EFF3F6" strokeWidth="14" fill="none" strokeLinecap="round" />
+        <path d={arc(-120, -40, 78)} stroke="#B84141" strokeOpacity=".22" strokeWidth="14" fill="none" />
+        <path d={arc(-40, 40, 78)} stroke="#B77916" strokeOpacity=".22" strokeWidth="14" fill="none" />
+        <path d={arc(40, 120, 78)} stroke="#267A56" strokeOpacity=".22" strokeWidth="14" fill="none" />
         <motion.path d={arc(-120, 120, 78)} stroke={color} strokeWidth="14" fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, pct / 100) }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
         {Array.from({ length: 13 }).map((_, i) => {
           const a = -120 + i * 20;
           const [x1, y1] = polar(a, 61);
           const [x2, y2] = polar(a, i % 3 === 0 ? 52 : 56);
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0F1E3D" strokeOpacity=".35" strokeWidth="1.5" />;
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#2F4858" strokeOpacity=".35" strokeWidth="1.5" />;
         })}
         <motion.g initial={{ rotate: -120 }} animate={{ rotate: -120 + (pct / 100) * 240 }} transition={{ type: 'spring', stiffness: 60, damping: 12, delay: 0.2 }} style={{ transformOrigin: '100px 100px', transformBox: 'view-box' }}>
-          <path d="M100 40 L104 100 L96 100 Z" fill="#0F1E3D" />
+          <path d="M100 40 L104 100 L96 100 Z" fill="#2F4858" />
         </motion.g>
-        <circle cx="100" cy="100" r="8" fill="#0F1E3D" />
-        <circle cx="100" cy="100" r="3" fill="#FFC914" />
+        <circle cx="100" cy="100" r="8" fill="#2F4858" />
+        <circle cx="100" cy="100" r="3" fill="#F6AE2D" />
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center">
         <p className="font-heading font-extrabold text-3xl leading-none" style={{ color }}><CountUp value={pct} suffix="%" /></p>
@@ -250,7 +250,7 @@ export function Heatmap({ days }) {
   const first = days[0] ? new Date(`${days[0].day}T00:00:00`) : new Date();
   const lead = (first.getDay() + 6) % 7;
   const cells = [...Array(lead).fill(null), ...days];
-  const shade = (v) => (v === 0 ? '#EEF6FB' : `rgba(255, 201, 20, ${0.3 + (v / max) * 0.7})`);
+  const shade = (v) => (v === 0 ? '#EFF3F6' : `rgba(246, 174, 45, ${0.3 + (v / max) * 0.7})`);
   return (
     <div>
       <div className="flex gap-3">
@@ -304,7 +304,7 @@ export function SegmentRuler({ data }) {
             onFocus={() => setActive(i)}
             onBlur={() => setActive(null)}
             className="basis-0 min-w-[6px] flex items-center justify-center font-data text-xs font-bold"
-            style={{ background: d.color, color: d.dark ? '#0A1428' : '#fff' }}
+            style={{ background: d.color, color: d.dark ? '#263B49' : '#fff' }}
             aria-label={`${d.label}: ${d.value}`}
           >
             {total && d.value / total > 0.08 ? d.value : ''}
@@ -353,7 +353,7 @@ export function RatingLadder({ dist, total }) {
     <ul className="space-y-2">
       {[5, 4, 3, 2, 1].map((r, i) => {
         const v = dist?.[r] ?? 0;
-        const color = r >= 4 ? '#2E9E6B' : r === 3 ? '#E6B000' : '#E05252';
+        const color = r >= 4 ? '#267A56' : r === 3 ? '#B77916' : '#B84141';
         return (
           <li key={r} className="flex items-center gap-3 text-xs">
             <span className="w-6 font-data text-navy-600">{r}★</span>
@@ -385,7 +385,7 @@ export function MiniMap({ points, colors, labels }) {
       <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
         <path d="M-5 52 C 20 46, 35 60, 55 50 S 90 30, 105 36" stroke="#fff" strokeWidth="3.5" fill="none" />
         <path d="M38 -5 C 42 20, 30 45, 44 80" stroke="#fff" strokeWidth="3" fill="none" />
-        <path d="M-5 52 C 20 46, 35 60, 55 50 S 90 30, 105 36" stroke="#0F1E3D" strokeOpacity=".25" strokeWidth=".6" strokeDasharray="2 2" fill="none" className="animate-dash" />
+        <path d="M-5 52 C 20 46, 35 60, 55 50 S 90 30, 105 36" stroke="#2F4858" strokeOpacity=".25" strokeWidth=".6" strokeDasharray="2 2" fill="none" className="animate-dash" />
       </svg>
       {points.map((p, i) => (
         <motion.button
@@ -403,7 +403,7 @@ export function MiniMap({ points, colors, labels }) {
           aria-label={`${labels?.[p.category] ?? p.category} · ${labels?.[p.status] ?? p.status}`}
         >
           {p.status === 'pending' && <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full animate-ping" style={{ background: `${colors[p.status]}55` }} />}
-          <span className="relative block w-4 h-4 rounded-full rounded-bl-none -rotate-45 ring-2 ring-white shadow" style={{ background: colors[p.status] ?? '#4A90D9' }} />
+          <span className="relative block w-4 h-4 rounded-full rounded-bl-none -rotate-45 ring-2 ring-white shadow" style={{ background: colors[p.status] ?? '#33658A' }} />
         </motion.button>
       ))}
       {hover && (

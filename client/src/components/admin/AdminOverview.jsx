@@ -12,24 +12,24 @@ import { CountUp, MiniBars, RouteChart, Funnel, Gauge, Heatmap, SegmentRuler, Pi
 
 const PERIODS = [{ d: 7, l: '7H' }, { d: 30, l: '30H' }, { d: 90, l: '90H' }];
 const SERIES = [
-  { key: 'submissions', label: 'Pengajuan', color: '#4A90D9' },
-  { key: 'approvals', label: 'Disetujui', color: '#2E9E6B' },
-  { key: 'reviews', label: 'Ulasan', color: '#E6B000' },
-  { key: 'reports', label: 'Laporan', color: '#E05252' },
+  { key: 'submissions', label: 'Pengajuan', color: '#33658A' },
+  { key: 'approvals', label: 'Disetujui', color: '#267A56' },
+  { key: 'reviews', label: 'Ulasan', color: '#B77916' },
+  { key: 'reports', label: 'Laporan', color: '#B84141' },
   { key: 'users', label: 'Pengguna baru', color: '#8B5CF6' },
 ];
 const STATUS = [
-  { key: 'approved', label: 'Tayang', color: '#2E9E6B' },
-  { key: 'pending', label: 'Menunggu', color: '#FFC914', dark: true },
-  { key: 'reported', label: 'Dilaporkan', color: '#E05252' },
-  { key: 'rejected', label: 'Ditolak', color: '#8FBEDC', dark: true },
+  { key: 'approved', label: 'Tayang', color: '#267A56' },
+  { key: 'pending', label: 'Menunggu', color: '#F6AE2D', dark: true },
+  { key: 'reported', label: 'Dilaporkan', color: '#B84141' },
+  { key: 'rejected', label: 'Ditolak', color: '#86BBD8', dark: true },
 ];
 const STATUS_COLORS = Object.fromEntries(STATUS.map((s) => [s.key, s.color]));
 const LABELS = { approved: 'tayang', pending: 'menunggu', reported: 'dilaporkan', rejected: 'ditolak', kuliner: 'Kuliner', jasa: 'Jasa', toko: 'Toko' };
 const CAT = {
-  kuliner: { label: 'Kuliner', icon: ForkKnife, color: '#F2771A' },
-  jasa: { label: 'Jasa', icon: Wrench, color: '#4A90D9' },
-  toko: { label: 'Toko', icon: Basket, color: '#2E9E6B' },
+  kuliner: { label: 'Kuliner', icon: ForkKnife, color: '#D45B23' },
+  jasa: { label: 'Jasa', icon: Wrench, color: '#33658A' },
+  toko: { label: 'Toko', icon: Basket, color: '#267A56' },
 };
 
 const sum = (arr, k) => arr.reduce((s, x) => s + (x[k] ?? 0), 0);
@@ -127,12 +127,12 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
   const isDb = d.source === 'database';
 
   const BOARD = [
-    { code: 'U1', icon: Storefront, label: 'Usaha tayang', value: b.approved ?? 0, k: k('approvals'), note: 'disetujui', color: '#2E9E6B' },
-    { code: 'U2', icon: Hourglass, label: 'Menunggu verifikasi', short: 'Menunggu', value: b.pending ?? 0, k: k('submissions'), note: 'pengajuan', color: '#FFC914', invert: true },
-    { code: 'P1', icon: UsersThree, label: 'Produsen', value: d.users.producers ?? 0, k: k('submissions'), note: 'pengajuan', color: '#4A90D9' },
+    { code: 'U1', icon: Storefront, label: 'Usaha tayang', value: b.approved ?? 0, k: k('approvals'), note: 'disetujui', color: '#267A56' },
+    { code: 'U2', icon: Hourglass, label: 'Menunggu verifikasi', short: 'Menunggu', value: b.pending ?? 0, k: k('submissions'), note: 'pengajuan', color: '#F6AE2D', invert: true },
+    { code: 'P1', icon: UsersThree, label: 'Produsen', value: d.users.producers ?? 0, k: k('submissions'), note: 'pengajuan', color: '#33658A' },
     { code: 'P2', icon: Users, label: 'Konsumen', value: d.users.consumers ?? 0, k: k('users'), note: 'pengguna baru', color: '#8B5CF6' },
-    { code: 'L1', icon: Flag, label: 'Laporan terbuka', value: d.reports.open ?? 0, k: k('reports'), note: 'laporan', color: '#E05252', invert: true },
-    { code: 'R1', icon: Star, label: 'Ulasan', value: d.reviews.total ?? 0, k: k('reviews'), note: 'ulasan', color: '#E6B000' },
+    { code: 'L1', icon: Flag, label: 'Laporan terbuka', value: d.reports.open ?? 0, k: k('reports'), note: 'laporan', color: '#B84141', invert: true },
+    { code: 'R1', icon: Star, label: 'Ulasan', value: d.reviews.total ?? 0, k: k('reviews'), note: 'ulasan', color: '#B77916' },
   ];
 
   const series = SERIES.filter((s) => isDb || s.key !== 'users');
@@ -144,7 +144,7 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
   });
   const statusData = STATUS.map((s) => ({ ...s, value: b[s.key] ?? 0 })).filter((s) => s.value > 0);
   const catData = d.categories.map((c) => {
-    const m = CAT[c.category] ?? { label: c.category, icon: Storefront, color: '#4A90D9' };
+    const m = CAT[c.category] ?? { label: c.category, icon: Storefront, color: '#33658A' };
     return { label: m.label, value: c.total, color: m.color, icon: <m.icon size={13} weight="duotone" /> };
   });
   const reportTotal = (d.reports.open ?? 0) + (d.reports.resolved ?? 0) + (d.reports.dismissed ?? 0);
@@ -166,7 +166,7 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
             <div className="relative flex items-center justify-between gap-3">
               <span className="font-data text-[11px] font-bold tracking-[0.22em] text-yellow-400">RUANG KENDALI</span>
               <span className={`inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full ring-1 ${isDb ? 'ring-success/40 text-emerald-300 bg-success/10' : 'ring-white/15 text-blue-200 bg-white/5'}`}>
-                {isDb ? <><StatusDot pulse /> <Database size={13} weight="duotone" /> Database</> : <><StatusDot color="#8FBEDC" /> <Flask size={13} weight="duotone" /> Mode demo</>}
+                {isDb ? <><StatusDot pulse /> <Database size={13} weight="duotone" /> Database</> : <><StatusDot color="#86BBD8" /> <Flask size={13} weight="duotone" /> Mode demo</>}
               </span>
             </div>
 
@@ -309,11 +309,11 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
                     return (
                       <>
                         <div className="flex h-1.5 rounded-full overflow-hidden bg-white/10 gap-px" role="img" aria-label={`Produsen ${pPct}%, konsumen ${100 - pPct}%`}>
-                          <motion.span className="h-full bg-[#4A90D9]" initial={{ width: 0 }} animate={{ width: `${pPct}%` }} transition={{ duration: 0.9, delay: 0.3 }} />
+                          <motion.span className="h-full bg-[#33658A]" initial={{ width: 0 }} animate={{ width: `${pPct}%` }} transition={{ duration: 0.9, delay: 0.3 }} />
                           <motion.span className="h-full bg-[#8B5CF6]" initial={{ width: 0 }} animate={{ width: `${100 - pPct}%` }} transition={{ duration: 0.9, delay: 0.3 }} />
                         </div>
                         <p className="flex flex-wrap gap-x-2.5 gap-y-1 mt-2 text-[10px] text-blue-300">
-                          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4A90D9]" />Produsen <span className="font-data text-white">{pPct}%</span></span>
+                          <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#33658A]" />Produsen <span className="font-data text-white">{pPct}%</span></span>
                           <span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#8B5CF6]" />Konsumen <span className="font-data text-white">{100 - pPct}%</span></span>
                         </p>
                       </>
@@ -327,7 +327,7 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
                           {[0, 1, 2, 3, 4].map((i) => (
                             <span key={i} className="relative">
                               <Star size={14} weight="fill" className="text-white/15" />
-                              <span className="absolute inset-0 overflow-hidden" style={{ width: `${Math.max(0, Math.min(1, avg - i)) * 100}%` }}><Star size={14} weight="fill" className="text-[#E6B000]" /></span>
+                              <span className="absolute inset-0 overflow-hidden" style={{ width: `${Math.max(0, Math.min(1, avg - i)) * 100}%` }}><Star size={14} weight="fill" className="text-[#B77916]" /></span>
                             </span>
                           ))}
                         </span>
@@ -384,9 +384,9 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
           <div className="mt-5">
             {totalBiz ? (
               <Funnel stages={[
-                { key: 'all', label: 'Semua pengajuan', value: totalBiz, color: '#16294F', note: 'total terdaftar' },
-                { key: 'rev', label: 'Sudah ditinjau', value: reviewed, color: '#4A90D9' },
-                { key: 'ok', label: 'Tayang di peta', value: b.approved ?? 0, color: '#2E9E6B' },
+                { key: 'all', label: 'Semua pengajuan', value: totalBiz, color: '#31536B', note: 'total terdaftar' },
+                { key: 'rev', label: 'Sudah ditinjau', value: reviewed, color: '#33658A' },
+                { key: 'ok', label: 'Tayang di peta', value: b.approved ?? 0, color: '#267A56' },
               ]} />
             ) : <Empty text="Belum ada pengajuan usaha." />}
           </div>
@@ -464,9 +464,9 @@ export default function AdminOverview({ refreshKey, queue, onOpenQueue, sla = 24
             <AnimatePresence initial={false}>
               {d.recent.map((a, i) => {
                 const m = {
-                  submission: { icon: ClipboardText, color: '#4A90D9', text: a.title, sub: `pengajuan · ${LABELS[a.meta] ?? a.meta}` },
-                  review: { icon: ChatCircleDots, color: '#E6B000', text: a.title, sub: `ulasan ${a.meta}★` },
-                  report: { icon: Flag, color: '#E05252', text: a.title, sub: `laporan · ${reasonLabel(a.meta)}` },
+                  submission: { icon: ClipboardText, color: '#33658A', text: a.title, sub: `pengajuan · ${LABELS[a.meta] ?? a.meta}` },
+                  review: { icon: ChatCircleDots, color: '#B77916', text: a.title, sub: `ulasan ${a.meta}★` },
+                  report: { icon: Flag, color: '#B84141', text: a.title, sub: `laporan · ${reasonLabel(a.meta)}` },
                 }[a.type];
                 return (
                   <motion.li key={`${a.type}-${a.title}-${a.at}`} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.8 + i * 0.05 }} className="relative pl-5">

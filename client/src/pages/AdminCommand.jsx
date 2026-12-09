@@ -17,10 +17,10 @@ const INITIAL = [
 ];
 
 const STATUS_META = {
-  pending: { color: '#FFC914', label: 'Menunggu', icon: Clock },
-  approved: { color: '#4A90D9', label: 'Tayang', icon: CheckCircle2 },
-  reported: { color: '#E05252', label: 'Dilaporkan', icon: Flag },
-  rejected: { color: '#8FBEDC', label: 'Ditolak', icon: X },
+  pending: { color: '#F6AE2D', label: 'Menunggu', icon: Clock },
+  approved: { color: '#33658A', label: 'Tayang', icon: CheckCircle2 },
+  reported: { color: '#B84141', label: 'Dilaporkan', icon: Flag },
+  rejected: { color: '#86BBD8', label: 'Ditolak', icon: X },
 };
 
 const statusIcon = (status, selected) => {
@@ -28,7 +28,7 @@ const statusIcon = (status, selected) => {
   return L.divIcon({
     className: '',
     html: `<div style="width:${size}px;height:${size}px;background:${STATUS_META[status].color};
-      border:2.5px solid #EEF6FB;border-radius:50%;box-shadow:0 0 12px ${STATUS_META[status].color}88;
+      border:2.5px solid #EFF3F6;border-radius:50%;box-shadow:0 0 12px ${STATUS_META[status].color}88;
       display:flex;align-items:center;justify-content:center"></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],

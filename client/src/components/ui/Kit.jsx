@@ -5,7 +5,7 @@ import { CircleNotch, Check } from '@phosphor-icons/react';
 
 const BTN = {
   primary: 'bg-navy-800 text-blue-50 hover:bg-navy-700 shadow-key',
-  accent: 'bg-yellow-500 text-navy-900 hover:bg-yellow-400 shadow-key',
+  accent: 'bg-brand-600 text-white hover:bg-brand-700 shadow-key',
   ghost: 'bg-white text-navy-700 ring-1 ring-blue-200 hover:ring-navy-500',
   danger: 'bg-danger text-white hover:brightness-110 shadow-key',
   glass: 'bg-white/10 text-blue-50 hover:bg-white/20 ring-1 ring-white/15',
@@ -71,7 +71,7 @@ export function Plate({ children, className = '', tone = 'paper', contour = fals
   );
 }
 
-export function StatusDot({ color = '#2E9E6B', pulse = false }) {
+export function StatusDot({ color = '#267A56', pulse = false }) {
   return (
     <span className="relative inline-flex w-2 h-2">
       {pulse && <span className="absolute inset-0 rounded-full animate-ping opacity-60" style={{ background: color }} />}

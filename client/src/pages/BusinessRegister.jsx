@@ -31,9 +31,9 @@ const STEPS = [
 
 const pickIcon = L.divIcon({
   className: '',
-  html: `<div style="width:38px;height:38px;background:#0F1E3D;border:3px solid #fff;border-radius:50% 50% 50% 6px;
-    transform:rotate(-45deg);box-shadow:0 6px 16px rgba(15,30,61,.4);display:flex;align-items:center;justify-content:center">
-    <div style="width:12px;height:12px;background:#FFC914;border-radius:50%;transform:rotate(45deg)"></div></div>`,
+  html: `<div style="width:38px;height:38px;background:#2F4858;border:3px solid #fff;border-radius:50% 50% 50% 6px;
+    transform:rotate(-45deg);box-shadow:0 6px 16px rgba(47, 72, 88,.4);display:flex;align-items:center;justify-content:center">
+    <div style="width:12px;height:12px;background:#F6AE2D;border-radius:50%;transform:rotate(45deg)"></div></div>`,
   iconSize: [38, 38],
   iconAnchor: [19, 38],
 });
@@ -735,7 +735,7 @@ export default function BusinessRegister() {
                   Lanjut <ArrowRight size={15} />
                 </button>
               ) : (
-                <button type="button" onClick={submit} disabled={loading} className="ml-auto flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 disabled:opacity-60 text-navy-800 text-sm font-heading font-bold px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/25 transition-colors">
+                <button type="button" onClick={submit} disabled={loading} className="ml-auto flex items-center gap-2 bg-brand-600 hover:bg-brand-700 disabled:opacity-60 text-white text-sm font-heading font-bold px-5 py-3 rounded-xl shadow-lg shadow-navy-800/25 transition-colors">
                   {loading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} {editing ? 'Kirim Perbaikan' : 'Ajukan Pendaftaran'}
                 </button>
               )}

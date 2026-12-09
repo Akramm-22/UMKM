@@ -111,7 +111,7 @@ export default function PhotoStory() {
     <section ref={ref} className="relative bg-navy-900" style={{ height: `${SLIDES.length * 100}vh` }} aria-label="Cerita usaha lokal">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         {/* latar navy: gradasi + cahaya lembut; foto aktif hanya memberi rona warna tipis */}
-        <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_20%_45%,#1D3563_0%,#0F1E3D_45%,#0A1428_100%)]" aria-hidden="true" />
+        <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_20%_45%,#1D3563_0%,#2F4858_45%,#263B49_100%)]" aria-hidden="true" />
         <AnimatePresence initial={false}>
           <motion.img
             key={`bg-${index}`}
@@ -126,7 +126,7 @@ export default function PhotoStory() {
           />
         </AnimatePresence>
         <div className="absolute -top-1/3 left-[8%] w-[60vmax] h-[60vmax] rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(74,144,217,.22) 0%, rgba(74,144,217,0) 60%)' }} aria-hidden="true" />
-        <div className="absolute -bottom-1/3 -right-[10%] w-[55vmax] h-[55vmax] rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(255,201,20,.10) 0%, rgba(255,201,20,0) 60%)' }} aria-hidden="true" />
+        <div className="absolute -bottom-1/3 -right-[10%] w-[55vmax] h-[55vmax] rounded-full pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(246, 174, 45,.10) 0%, rgba(246, 174, 45,0) 60%)' }} aria-hidden="true" />
         <div
           className="absolute inset-0 bg-dots opacity-[0.06] pointer-events-none"
           style={{ maskImage: 'radial-gradient(ellipse at 70% 50%, #000, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at 70% 50%, #000, transparent 70%)' }}
@@ -151,7 +151,7 @@ export default function PhotoStory() {
               <motion.span
                 key={`glow-${index}`}
                 className="absolute -inset-[22%] rounded-full pointer-events-none"
-                style={{ background: 'radial-gradient(circle, rgba(74,144,217,.30) 0%, rgba(74,144,217,.12) 40%, rgba(10,20,40,0) 68%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(74,144,217,.30) 0%, rgba(74,144,217,.12) 40%, rgba(38, 59, 73,0) 68%)' }}
                 initial={{ opacity: 0, scale: 0.85 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 1, ease: 'easeOut' }}
@@ -166,7 +166,7 @@ export default function PhotoStory() {
                 aria-hidden="true"
               >
                 <circle cx="50" cy="50" r="49" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth=".35" strokeDasharray="1.2 2.4" />
-                <circle cx="50" cy="1" r="1.3" fill="#FFC914" />
+                <circle cx="50" cy="1" r="1.3" fill="#F6AE2D" />
               </motion.svg>
 
               {/* riak cahaya yang memancar setiap foto berganti */}
@@ -208,7 +208,7 @@ export default function PhotoStory() {
                         className="w-full h-full object-cover object-center"
                       />
                     </motion.div>
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,transparent_55%,rgba(10,20,40,.45)_100%)]" aria-hidden="true" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,transparent_55%,rgba(38, 59, 73,.45)_100%)]" aria-hidden="true" />
                     {/* kilau cahaya menyapu sekali setelah foto terbuka */}
                     {!reduce && (
                       <motion.span
@@ -259,7 +259,7 @@ export default function PhotoStory() {
                     initial={{ opacity: 0, y: 10, scale: 0.9 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 0.05 }}
-                    className="inline-flex items-center gap-1.5 bg-yellow-500 text-navy-800 text-xs font-heading font-extrabold px-3 py-1.5 rounded-full shadow-lg shadow-yellow-500/25"
+                    className="inline-flex items-center gap-1.5 bg-yellow-500 text-navy-800 text-xs font-heading font-extrabold px-3 py-1.5 rounded-full shadow-lg shadow-navy-800/25"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-navy-800" /> {s.tag}
                   </motion.span>
@@ -322,7 +322,7 @@ export default function PhotoStory() {
                   {active && (
                     <svg className="absolute -inset-1.5 w-[calc(100%+0.75rem)] h-[calc(100%+0.75rem)] -rotate-90" viewBox="0 0 52 52" aria-hidden="true">
                       <circle cx="26" cy="26" r="24" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="3" />
-                      <motion.circle cx="26" cy="26" r="24" fill="none" stroke="#FFC914" strokeWidth="3" strokeLinecap="round" style={{ pathLength: ring }} />
+                      <motion.circle cx="26" cy="26" r="24" fill="none" stroke="#F6AE2D" strokeWidth="3" strokeLinecap="round" style={{ pathLength: ring }} />
                     </svg>
                   )}
                   {i + 1}
