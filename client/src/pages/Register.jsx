@@ -132,7 +132,7 @@ export default function Register() {
   const showErr = (k) => (touched[k] ? errOf(k) : null);
   const validOf = (k) => touched[k] && !errOf(k) && form[k];
 
-  const stepFields = step === 0 ? ['name', 'phone', 'email'] : ['password', 'confirm'];
+  const stepFields = step === 0 ? ['name', 'email', 'phone'] : ['password', 'confirm'];
   const stepValid = stepFields.every((k) => !errOf(k));
 
   const next = () => {
@@ -273,18 +273,6 @@ export default function Register() {
                       className="w-full outline-none text-navy-800 placeholder:text-navy-500/50 bg-transparent text-sm"
                     />
                   </Field>
-                  <Field label="Nomor HP (WhatsApp aktif)" error={showErr('phone')} valid={validOf('phone')}>
-                    <Phone size={17} className="text-navy-500 shrink-0" />
-                    <input
-                      value={form.phone}
-                      onChange={set('phone')}
-                      onBlur={touch('phone')}
-                      placeholder="08xxxxxxxxxx"
-                      inputMode="numeric"
-                      autoComplete="tel"
-                      className="w-full outline-none text-navy-800 placeholder:text-navy-500/50 bg-transparent text-sm"
-                    />
-                  </Field>
                   <Field label="Email untuk verifikasi" error={showErr('email')} valid={validOf('email')}>
                     <Mail size={17} className="text-navy-500 shrink-0" />
                     <input
@@ -295,6 +283,18 @@ export default function Register() {
                       placeholder="nama@email.com"
                       autoComplete="email"
                       aria-label="Email untuk verifikasi"
+                      className="w-full outline-none text-navy-800 placeholder:text-navy-500/50 bg-transparent text-sm"
+                    />
+                  </Field>
+                  <Field label="Nomor HP (WhatsApp aktif)" error={showErr('phone')} valid={validOf('phone')}>
+                    <Phone size={17} className="text-navy-500 shrink-0" />
+                    <input
+                      value={form.phone}
+                      onChange={set('phone')}
+                      onBlur={touch('phone')}
+                      placeholder="08xxxxxxxxxx"
+                      inputMode="numeric"
+                      autoComplete="tel"
                       className="w-full outline-none text-navy-800 placeholder:text-navy-500/50 bg-transparent text-sm"
                     />
                   </Field>

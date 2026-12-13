@@ -43,6 +43,13 @@ body {
   color: var(--color-navy-800);
 }
 
+/* kursor ketik pada demo peta di landing */
+.demo-caret::after {
+  content: ""; display: inline-block; width: 1px; height: 1.1em; margin-left: 1px; vertical-align: -2px;
+  background: currentColor; animation: demo-caret 1s steps(1) infinite;
+}
+@keyframes demo-caret { 50% { opacity: 0; } }
+
 /* strip berjalan untuk landing */
 @keyframes marquee {
   from { transform: translateX(0); }

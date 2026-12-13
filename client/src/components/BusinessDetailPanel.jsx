@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  X, Star, Phone, Navigation, Clock, MapPin, Search, ArrowLeft, Bookmark, Radar, Send, Share2,
+  X, Star, Phone, Navigation, Clock, MapPin, ArrowLeft, Bookmark, Radar, Send, Share2,
   MessageCircle, Check, ChevronDown, ChevronRight, Copy, Globe, BookOpen, Wallet, BadgeCheck,
   Flag, Car, Bike, Motorbike, Footprints, CircleAlert, LocateFixed, ExternalLink, CornerUpLeft, CornerUpRight,
   ArrowUp, RotateCcw, Tag, Info, UtensilsCrossed, ShoppingBag, Truck, Store, LogIn,
@@ -119,6 +119,7 @@ export default function BusinessDetailPanel({
   const { user } = useAuth();
   const [view, setView] = useState(startInDirections ? 'directions' : 'place');
   const [tab, setTab] = useState('ringkasan');
+  const [stuck, setStuck] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(true);
   const [toast, setToast] = useState(null);
@@ -319,31 +320,34 @@ export default function BusinessDetailPanel({
       <AnimatePresence mode="wait" initial={false}>
         {/* ═══ TAMPILAN TEMPAT ═══ */}
         {view === 'place' && (
-          <motion.div key="place" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto">
-            {/* foto + kotak pencarian mengambang */}
-            <div className="relative h-48 md:h-56 bg-blue-100">
-              {biz.photo || biz.photo_url ? (
-                <img src={biz.photo ?? biz.photo_url} alt={`Foto ${biz.name}`} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-6xl">{category.emoji}</div>
-              )}
-              <div className="absolute top-3 inset-x-3 flex items-center gap-1 bg-white rounded-full shadow-lg shadow-navy-900/20 pl-1 pr-1.5 py-1">
-                <button type="button" onClick={onClose} className="p-2 rounded-full hover:bg-blue-100 text-navy-700 transition-colors" aria-label="Kembali ke hasil pencarian">
+          <motion.div key="place" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }} className="flex-1 overflow-y-auto" onScroll={(e) => setStuck(e.currentTarget.scrollTop > 120)}>
+            {/* kotak pencarian menempel di atas saat digulir; latar putih muncul setelah foto lewat */}
+            <div className="sticky top-0 z-20 h-0">
+              <div className={`absolute inset-x-0 top-0 h-[68px] bg-white border-b border-blue-200 transition-opacity duration-200 ${stuck ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+              <div className={`absolute top-3 inset-x-3 flex items-center h-11 bg-white rounded-xl px-1 ring-1 transition-shadow duration-200 ${stuck ? 'ring-blue-200' : 'ring-navy-900/10 shadow-lg shadow-navy-900/15'}`}>
+                <button type="button" onClick={onClose} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-700 transition-colors" aria-label="Kembali ke hasil pencarian">
                   <ArrowLeft size={18} />
                 </button>
+                <span className="w-px h-5 bg-blue-200 mx-1" aria-hidden="true" />
                 <label htmlFor="panel-search" className="sr-only">Cari usaha</label>
                 <input
                   id="panel-search"
                   value={search || biz.name}
                   onChange={(e) => { onSearch(e.target.value); onClose(); }}
                   onFocus={(e) => e.target.select()}
-                  className="flex-1 min-w-0 bg-transparent outline-none text-sm text-navy-800 px-1"
+                  className="flex-1 min-w-0 bg-transparent outline-none text-sm text-navy-800 px-2"
                 />
-                <Search size={17} className="text-navy-500 shrink-0 mx-1" aria-hidden="true" />
-                <button type="button" onClick={() => { onSearch(''); onClose(); }} className="p-1.5 rounded-full hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
+                <button type="button" onClick={() => { onSearch(''); onClose(); }} className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-blue-100 text-navy-500 transition-colors" aria-label="Hapus pencarian dan tutup">
                   <X size={17} />
                 </button>
               </div>
+            </div>
+            <div className="relative h-48 md:h-56 bg-blue-100">
+              {biz.photo || biz.photo_url ? (
+                <img src={biz.photo ?? biz.photo_url} alt={`Foto ${biz.name}`} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-6xl">{category.emoji}</div>
+              )}
             </div>
 
             {/* identitas */}
@@ -366,7 +370,7 @@ export default function BusinessDetailPanel({
             </div>
 
             {/* tab */}
-            <div className="sticky top-0 z-10 bg-white mt-3 border-b border-blue-200 flex px-2" role="tablist" aria-label="Bagian detail usaha">
+            <div className="sticky top-[68px] z-10 bg-white mt-3 border-b border-blue-200 flex px-2" role="tablist" aria-label="Bagian detail usaha">
               {TABS.map((t) => (
                 <button
                   key={t.key}
