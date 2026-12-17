@@ -4,7 +4,7 @@ Desain yang **sudah ada** di `client/src` adalah acuan utama. Halaman/komponen b
 
 ## Stack & struktur
 
-- React 19 + Vite 8, React Router 7, Tailwind CSS v4 (token di `@theme` dalam `client/src/index.css`, tidak ada `tailwind.config`).
+- React 19 + Vite 8, React Router 7, Tailwind CSS v4 (token di `@theme` dalam `client/src/index.css`, tidak  ada `tailwind.config`).
 - Animasi: `motion/react` (transisi kecil, `AnimatePresence`) dan GSAP lewat `client/src/lib/gsap.js` (jangan `registerPlugin` di tempat lain).
 - Peta: `react-leaflet` + `leaflet`. HTTP: `axios` dengan `authHeader()` dari `context/AuthContext.jsx`.
 - Bahasa UI: Indonesia (`<html lang="id">`).

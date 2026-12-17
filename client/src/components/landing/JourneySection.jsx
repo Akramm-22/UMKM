@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { gsap, ScrollTrigger, useGSAP, prefersReducedMotion } from '../../lib/gsap.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import SectionTag from './SectionTag.jsx';
+import { time } from 'motion/react';
 
 // diadaptasi dari section "8x ausgezeichnet" sxlvx.de: angka relief raksasa, nama tahap melintas di belakang goresannya
 const STEPS = [

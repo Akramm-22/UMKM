@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "test": "node --test",
+    "test": "node --env-file-if-exists=.env.test --test --test-concurrency=1 --test-force-exit",
     "env:init": "node scripts/init-env.js",
     "email:check": "node scripts/check-email.js",
     "email:digest": "node scripts/send-admin-digest.js",
